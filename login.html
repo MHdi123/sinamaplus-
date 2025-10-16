@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سینماپلاس | ورود حرفه‌ای</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/font-face.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- اضافه کردن Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore-compat.js"></script>
+
+<style>
+  body { font-family: 'Shabnam', sans-serif; }
+  .glass-effect { 
+    background: rgba(15, 15, 15, 0.8); 
+    backdrop-filter: blur(10px); 
+    border: 1px solid rgba(255,255,255,0.1); 
+  }
+  .btn-gradient { 
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); 
+  }
+  .btn-gradient:hover { 
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); 
+  }
+  .input-focus:focus { 
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3); 
+  }
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: bold;
+    color: #fff;
+    z-index: 9999;
+    display: none;
+    animation: fadeIn 0.3s ease-out;
+  }
+  @keyframes fadeIn { 
+    from { opacity: 0; transform: translateY(-20px); } 
+    to { opacity: 1; transform: translateY(0); } 
+  }
+  
+  /* استایل‌های جدید */
+  .theme-switch {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+  }
+  .theme-switch input {
+    display: none;
+  }
+  .theme-switch label {
+    width: 50px;
+    height: 26px;
+    background-color: #4b5563;
+    display: flex;
+    border-radius: 50px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px;
+    position: relative;
+    cursor: pointer;
+  }
+  .theme-switch .ball {
+    width: 20px;
+    height: 20px;
+    background-color: white;
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    border-radius: 50%;
+    transition: transform 0.2s linear;
+  }
+  .theme-switch input:checked + label .ball {
+    transform: translateX(-24px);
+  }
+  .theme-switch .fa-sun {
+    color: #f59e0b;
+  }
+  .theme-switch .fa-moon {
+    color: #fbbf24;
+  }
+  
+  .language-switch {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+  }
+  
+  .social-login {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+  }
+  
+  .social-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  
+  .social-btn:hover {
+    transform: translateY(-3px);
+  }
+  
+  .google-btn {
+    background: #DB4437;
+  }
+  
+  .facebook-btn {
+    background: #4267B2;
+  }
+  
+  .github-btn {
+    background: #333;
+  }
+  
+  .password-toggle {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #9ca3af;
+  }
+  
+  .input-container {
+    position: relative;
+  }
+  
+  .remember-forgot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+  }
+  
+  .remember-me {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  
+  .forgot-password {
+    color: #ef4444;
+    text-decoration: none;
+    font-size: 14px;
+  }
+  
+  .forgot-password:hover {
+    text-decoration: underline;
+  }
+  
+  .progress-bar {
+    height: 4px;
+    background: #374151;
+    border-radius: 2px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+  
+  .password-strength-text {
+    font-size: 12px;
+    margin-top: 5px;
+    text-align: left;
+  }
+  
+  .dark-mode {
+    background-color: #111827;
+    color: #f9fafb;
+  }
+  
+  .dark-mode .glass-effect {
+    background: rgba(30, 30, 30, 0.9);
+  }
+  
+  .dark-mode .input-focus {
+    background: rgba(55, 65, 81, 0.7);
+  }
+  
+  .dark-mode .social-btn {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  }
+  
+  .floating-label {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  
+  .input-field:focus + .floating-label,
+  .input-field:not(:placeholder-shown) + .floating-label {
+    top: 10px;
+    font-size: 12px;
+    color: #ef4444;
+  }
+  
+  .particles-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  
+  .particle {
+    position: absolute;
+    background: rgba(220, 38, 38, 0.3);
+    border-radius: 50%;
+  }
+  
+  .loading-spinner {
+    display: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s linear infinite;
+    margin: 0 auto;
+  }
+  
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body class="bg-cover bg-center min-h-screen transition-colors duration-300" style="background-image: url('https://images.unsplash.com/photo-1489599809505-7c8e1c75fd6f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80');">
+
+<!-- سوئیچ تم -->
+<div class="theme-switch">
+  <input type="checkbox" id="theme-toggle">
+  <label for="theme-toggle">
+    <i class="fas fa-sun"></i>
+    <i class="fas fa-moon"></i>
+    <div class="ball"></div>
+  </label>
+</div>
+
+<!-- سوئیچ زبان -->
+<div class="language-switch">
+  <select id="language-select" class="bg-gray-800 text-white p-2 rounded-lg">
+    <option value="fa">فارسی</option>
+    <option value="en">English</option>
+  </select>
+</div>
+
+<!-- ذرات متحرک -->
+<div class="particles-container" id="particles"></div>
+
+<div class="min-h-screen flex items-center justify-center p-4">
+  <div class="glass-effect p-8 rounded-2xl w-full max-w-md shadow-2xl transform transition-transform duration-300 hover:scale-[1.01]">
+    <div class="text-center mb-8">
+      <div class="flex justify-center mb-4">
+        <div class="w-16 h-16 bg-gradient-to-r from-red-600 to-red-800 rounded-full flex items-center justify-center shadow-lg">
+          <i class="fas fa-film text-white text-2xl"></i>
+        </div>
+      </div>
+      <h1 id="formTitle" class="text-3xl font-bold text-white mb-2">سینماپلاس</h1>
+      <p id="formDesc" class="text-gray-400">لطفاً وارد حساب کاربری خود شوید</p>
+    </div>
+
+    <!-- فرم ورود -->
+    <form id="authForm" class="space-y-5">
+      <div class="input-container">
+        <input id="email" type="email" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field" placeholder=" " required>
+        <label class="floating-label">ایمیل</label>
+      </div>
+
+      <div class="input-container">
+        <input id="password" type="password" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field pr-10" placeholder=" " required>
+        <label class="floating-label">رمز عبور</label>
+        <span class="password-toggle" id="passwordToggle">
+          <i class="far fa-eye"></i>
+        </span>
+      </div>
+      
+      <div class="remember-forgot">
+        <div class="remember-me">
+          <input type="checkbox" id="rememberMe">
+          <label for="rememberMe" class="text-gray-300 text-sm">مرا به خاطر بسپار</label>
+        </div>
+        <a href="#" class="forgot-password" id="forgotPasswordLink">فراموشی رمز عبور</a>
+      </div>
+
+      <button type="submit" id="submitBtn" class="w-full btn-gradient p-4 rounded-lg text-white font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:shadow-lg">
+        <span id="submitText">ورود به حساب</span>
+        <div class="loading-spinner" id="loginSpinner"></div>
+      </button>
+    </form>
+
+    <!-- ورود با شبکه‌های اجتماعی -->
+    <div class="social-login">
+      <div class="social-btn google-btn" id="googleLogin">
+        <i class="fab fa-google"></i>
+      </div>
+      <div class="social-btn facebook-btn" id="facebookLogin">
+        <i class="fab fa-facebook-f"></i>
+      </div>
+      <div class="social-btn github-btn" id="githubLogin">
+        <i class="fab fa-github"></i>
+      </div>
+    </div>
+
+    <div class="flex items-center my-6">
+      <div class="flex-1 h-px bg-gray-700"></div>
+      <span class="px-4 text-gray-500 text-sm">یا</span>
+      <div class="flex-1 h-px bg-gray-700"></div>
+    </div>
+
+    <button id="toggleBtn" class="w-full bg-gray-800 hover:bg-gray-700 p-4 rounded-lg text-white font-medium transition-colors duration-300">
+      ایجاد حساب جدید
+    </button>
+
+    <!-- فرم ثبت نام -->
+    <form id="signupForm" class="space-y-5 hidden">
+      <div class="input-container">
+        <input id="signupUsername" type="text" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field" placeholder=" " required>
+        <label class="floating-label">نام کاربری</label>
+      </div>
+
+      <div class="input-container">
+        <input id="signupEmail" type="email" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field" placeholder=" " required>
+        <label class="floating-label">ایمیل</label>
+      </div>
+
+      <div class="input-container">
+        <input id="signupPassword" type="password" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field pr-10" placeholder=" " required>
+        <label class="floating-label">رمز عبور</label>
+        <span class="password-toggle" id="signupPasswordToggle">
+          <i class="far fa-eye"></i>
+        </span>
+      </div>
+      
+      <div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="passwordStrengthBar"></div>
+        </div>
+        <div class="password-strength-text" id="passwordStrengthText"></div>
+      </div>
+
+      <div class="input-container">
+        <input id="confirmPassword" type="password" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field pr-10" placeholder=" " required>
+        <label class="floating-label">تکرار رمز عبور</label>
+        <span class="password-toggle" id="confirmPasswordToggle">
+          <i class="far fa-eye"></i>
+        </span>
+      </div>
+      
+      <div class="flex items-center">
+        <input type="checkbox" id="termsAgreement" class="ml-2">
+        <label for="termsAgreement" class="text-gray-300 text-sm">
+          با <a href="#" class="text-red-400">شرایط و قوانین</a> موافقم
+        </label>
+      </div>
+
+      <button type="submit" class="w-full btn-gradient p-4 rounded-lg text-white font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:shadow-lg">
+        <span>ثبت نام</span>
+        <div class="loading-spinner" id="signupSpinner"></div>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- مودال فراموشی رمز عبور -->
+<div id="forgotPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+  <div class="glass-effect p-8 rounded-2xl w-full max-w-md">
+    <h2 class="text-2xl font-bold text-white mb-4">بازیابی رمز عبور</h2>
+    <p class="text-gray-300 mb-6">لطفاً ایمیل خود را وارد کنید تا لینک بازیابی رمز عبور برای شما ارسال شود.</p>
+    <div class="input-container mb-6">
+      <input id="resetEmail" type="email" class="w-full p-4 rounded-lg bg-gray-800/70 text-white input-focus input-field" placeholder=" " required>
+      <label class="floating-label">ایمیل</label>
+    </div>
+    <div class="flex gap-3">
+      <button id="sendResetLink" class="flex-1 btn-gradient p-4 rounded-lg text-white font-bold">ارسال لینک</button>
+      <button id="cancelReset" class="flex-1 bg-gray-700 hover:bg-gray-600 p-4 rounded-lg text-white font-bold">لغو</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// پیکربندی Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyC7fQb4fqXKxp0qfhmojvB4Wnp1Naj2O0g",
+  authDomain: "cinemaplus-76bbd.firebaseapp.com",
+  projectId: "cinemaplus-76bbd",
+  storageBucket: "cinemaplus-76bbd.firebasestorage.app",
+  messagingSenderId: "478320818005",
+  appId: "1:478320818005:web:76b0e1e283aae461e061dc",
+  measurementId: "G-NXZKYBY8SX"
+};
+
+// مقداردهی اولیه Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// عناصر DOM
+const authForm = document.getElementById('authForm');
+const signupForm = document.getElementById('signupForm');
+const submitBtn = document.getElementById('submitBtn');
+const toggleBtn = document.getElementById('toggleBtn');
+const formTitle = document.getElementById('formTitle');
+const formDesc = document.getElementById('formDesc');
+const toast = document.getElementById('toast');
+const themeToggle = document.getElementById('theme-toggle');
+const languageSelect = document.getElementById('language-select');
+const passwordToggle = document.getElementById('passwordToggle');
+const signupPasswordToggle = document.getElementById('signupPasswordToggle');
+const confirmPasswordToggle = document.getElementById('confirmPasswordToggle');
+const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+const forgotPasswordModal = document.getElementById('forgotPasswordModal');
+const cancelReset = document.getElementById('cancelReset');
+const sendResetLink = document.getElementById('sendResetLink');
+const resetEmail = document.getElementById('resetEmail');
+const passwordStrengthBar = document.getElementById('passwordStrengthBar');
+const passwordStrengthText = document.getElementById('passwordStrengthText');
+const signupPassword = document.getElementById('signupPassword');
+const loginSpinner = document.getElementById('loginSpinner');
+const signupSpinner = document.getElementById('signupSpinner');
+const submitText = document.getElementById('submitText');
+
+let isSignupMode = false;
+
+// ایجاد ذرات متحرک
+function createParticles() {
+  const particlesContainer = document.getElementById('particles');
+  const particleCount = 30;
+  
+  for (let i = 0; i < particleCount; i++) {
+    const particle = document.createElement('div');
+    particle.classList.add('particle');
+    
+    const size = Math.random() * 5 + 2;
+    particle.style.width = `${size}px`;
+    particle.style.height = `${size}px`;
+    
+    particle.style.left = `${Math.random() * 100}%`;
+    particle.style.top = `${Math.random() * 100}%`;
+    
+    const animationDuration = Math.random() * 20 + 10;
+    particle.style.animation = `float ${animationDuration}s infinite linear`;
+    
+    particlesContainer.appendChild(particle);
+  }
+  
+  // اضافه کردن استایل انیمیشن شناور
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes float {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-100vh) translateX(${Math.random() > 0.5 ? '-' : ''}${Math.random() * 100}px); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+// نمایش اعلان
+function showToast(message, type = 'success') {
+  toast.textContent = message;
+  toast.style.backgroundColor = type === 'success' ? '#16a34a' : '#dc2626';
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 3000);
+}
+
+// پاک کردن فرم‌ها
+function resetForms() {
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  document.getElementById('signupUsername').value = '';
+  document.getElementById('signupEmail').value = '';
+  document.getElementById('signupPassword').value = '';
+  document.getElementById('confirmPassword').value = '';
+  document.getElementById('resetEmail').value = '';
+  document.getElementById('termsAgreement').checked = false;
+  document.getElementById('rememberMe').checked = false;
+}
+
+// بررسی قدرت رمز عبور
+function checkPasswordStrength(password) {
+  let strength = 0;
+  let text = '';
+  let color = '';
+  
+  if (password.length >= 8) strength++;
+  if (/[a-z]/.test(password)) strength++;
+  if (/[A-Z]/.test(password)) strength++;
+  if (/[0-9]/.test(password)) strength++;
+  if (/[^A-Za-z0-9]/.test(password)) strength++;
+  
+  switch(strength) {
+    case 0:
+    case 1:
+    case 2:
+      text = 'ضعیف';
+      color = '#ef4444';
+      break;
+    case 3:
+      text = 'متوسط';
+      color = '#f59e0b';
+      break;
+    case 4:
+      text = 'قوی';
+      color = '#10b981';
+      break;
+    case 5:
+      text = 'بسیار قوی';
+      color = '#10b981';
+      break;
+  }
+  
+  passwordStrengthBar.style.width = `${strength * 20}%`;
+  passwordStrengthBar.style.backgroundColor = color;
+  passwordStrengthText.textContent = `قدرت رمز عبور: ${text}`;
+  passwordStrengthText.style.color = color;
+}
+
+// مدیریت تغییر بین حالت ورود و ثبت نام
+toggleBtn.addEventListener('click', () => {
+  isSignupMode = !isSignupMode;
+  
+  if (isSignupMode) {
+    // حالت ثبت نام
+    authForm.classList.add('hidden');
+    signupForm.classList.remove('hidden');
+    formTitle.textContent = 'ثبت‌نام در سینماپلاس';
+    formDesc.textContent = 'اطلاعات حساب خود را وارد کنید';
+    toggleBtn.textContent = 'بازگشت به ورود';
+  } else {
+    // حالت ورود
+    authForm.classList.remove('hidden');
+    signupForm.classList.add('hidden');
+    formTitle.textContent = 'سینماپلاس';
+    formDesc.textContent = 'لطفاً وارد حساب کاربری خود شوید';
+    toggleBtn.textContent = 'ایجاد حساب جدید';
+  }
+  
+  resetForms();
+});
+
+// مدیریت نمایش/مخفی کردن رمز عبور
+passwordToggle.addEventListener('click', () => {
+  const passwordInput = document.getElementById('password');
+  const icon = passwordToggle.querySelector('i');
+  
+  if (passwordInput.type === 'password') {
+    passwordInput.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+  } else {
+    passwordInput.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+  }
+});
+
+signupPasswordToggle.addEventListener('click', () => {
+  const passwordInput = document.getElementById('signupPassword');
+  const icon = signupPasswordToggle.querySelector('i');
+  
+  if (passwordInput.type === 'password') {
+    passwordInput.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+  } else {
+    passwordInput.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+  }
+});
+
+confirmPasswordToggle.addEventListener('click', () => {
+  const passwordInput = document.getElementById('confirmPassword');
+  const icon = confirmPasswordToggle.querySelector('i');
+  
+  if (passwordInput.type === 'password') {
+    passwordInput.type = 'text';
+    icon.classList.remove('fa-eye');
+    icon.classList.add('fa-eye-slash');
+  } else {
+    passwordInput.type = 'password';
+    icon.classList.remove('fa-eye-slash');
+    icon.classList.add('fa-eye');
+  }
+});
+
+// مدیریت فراموشی رمز عبور
+forgotPasswordLink.addEventListener('click', (e) => {
+  e.preventDefault();
+  forgotPasswordModal.classList.remove('hidden');
+});
+
+cancelReset.addEventListener('click', () => {
+  forgotPasswordModal.classList.add('hidden');
+  resetEmail.value = '';
+});
+
+sendResetLink.addEventListener('click', async () => {
+  const email = resetEmail.value.trim();
+  
+  if (!email) {
+    showToast('❌ لطفاً ایمیل خود را وارد کنید', 'error');
+    return;
+  }
+  
+  try {
+    await auth.sendPasswordResetEmail(email);
+    showToast('✅ لینک بازیابی رمز عبور به ایمیل شما ارسال شد', 'success');
+    forgotPasswordModal.classList.add('hidden');
+    resetEmail.value = '';
+  } catch (error) {
+    console.error('Error sending reset email:', error);
+    showToast('❌ خطا در ارسال لینک بازیابی', 'error');
+  }
+});
+
+// مدیریت تغییر تم
+themeToggle.addEventListener('change', () => {
+  if (themeToggle.checked) {
+    document.body.classList.add('dark-mode');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.body.classList.remove('dark-mode');
+    localStorage.setItem('theme', 'light');
+  }
+});
+
+// بررسی تم ذخیره شده
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme === 'dark') {
+  themeToggle.checked = true;
+  document.body.classList.add('dark-mode');
+}
+
+// بررسی قدرت رمز عبور هنگام تایپ
+signupPassword.addEventListener('input', (e) => {
+  checkPasswordStrength(e.target.value);
+});
+
+// مدیریت ورود کاربر
+authForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const rememberMe = document.getElementById('rememberMe').checked;
+
+  // نمایش اسپینر
+  loginSpinner.style.display = 'block';
+  submitText.textContent = 'در حال ورود...';
+  submitBtn.disabled = true;
+
+  // چک کردن ادمین
+  if (email === 'mahdi083@gmail.com' && password === '12345678') {
+    localStorage.setItem('username', 'مدیر سینماپلاس');
+    localStorage.setItem('userEmail', email);
+    if (rememberMe) {
+      localStorage.setItem('rememberMe', 'true');
+    }
+    showToast('✅ ورود ادمین موفق!', 'success');
+    setTimeout(() => {
+      window.location.href = 'dashboard.html';
+    }, 1500);
+    return;
+  }
+
+  if (!email || !password) {
+    showToast('❌ لطفاً ایمیل و رمز عبور را وارد کنید', 'error');
+    loginSpinner.style.display = 'none';
+    submitText.textContent = 'ورود به حساب';
+    submitBtn.disabled = false;
+    return;
+  }
+
+  try {
+    const userCredential = await auth.signInWithEmailAndPassword(email, password);
+    const user = userCredential.user;
+    
+    // دریافت اطلاعات کاربر از Firestore
+    const userDoc = await db.collection('users').doc(user.uid).get();
+    let username = email.split('@')[0]; // پیش‌فرض
+    
+    if (userDoc.exists) {
+      username = userDoc.data().username || username;
+    }
+
+    // ذخیره اطلاعات در localStorage
+    localStorage.setItem('username', username);
+    localStorage.setItem('userEmail', email);
+    if (rememberMe) {
+      localStorage.setItem('rememberMe', 'true');
+    }
+    
+    showToast('✅ ورود موفق!', 'success');
+    
+    setTimeout(() => {
+      window.location.href = 'index.html';
+    }, 1500);
+    
+  } catch (error) {
+    console.error('Error signing in:', error);
+    let errorMessage = 'خطا در ورود';
+    
+    if (error.code === 'auth/invalid-email') {
+      errorMessage = 'ایمیل وارد شده معتبر نیست';
+    } else if (error.code === 'auth/user-disabled') {
+      errorMessage = 'این حساب کاربری غیرفعال شده است';
+    } else if (error.code === 'auth/user-not-found') {
+      errorMessage = 'کاربری با این ایمیل یافت نشد';
+    } else if (error.code === 'auth/wrong-password') {
+      errorMessage = 'رمز عبور اشتباه است';
+    }
+    
+    showToast('❌ ' + errorMessage, 'error');
+  } finally {
+    loginSpinner.style.display = 'none';
+    submitText.textContent = 'ورود به حساب';
+    submitBtn.disabled = false;
+  }
+});
+
+// مدیریت ثبت نام کاربر
+signupForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const username = document.getElementById('signupUsername').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  const termsAgreement = document.getElementById('termsAgreement').checked;
+
+  // نمایش اسپینر
+  signupSpinner.style.display = 'block';
+  document.querySelector('#signupForm button span').textContent = 'در حال ثبت نام...';
+  document.querySelector('#signupForm button').disabled = true;
+
+  if (!username || !email || !password) {
+    showToast('❌ لطفاً تمام فیلدها را پر کنید', 'error');
+    signupSpinner.style.display = 'none';
+    document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+    document.querySelector('#signupForm button').disabled = false;
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    showToast('❌ رمز عبور و تکرار آن یکسان نیست', 'error');
+    signupSpinner.style.display = 'none';
+    document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+    document.querySelector('#signupForm button').disabled = false;
+    return;
+  }
+
+  if (password.length < 6) {
+    showToast('❌ رمز عبور باید حداقل ۶ کاراکتر باشد', 'error');
+    signupSpinner.style.display = 'none';
+    document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+    document.querySelector('#signupForm button').disabled = false;
+    return;
+  }
+
+  if (!termsAgreement) {
+    showToast('❌ لطفاً با شرایط و قوانین موافقت کنید', 'error');
+    signupSpinner.style.display = 'none';
+    document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+    document.querySelector('#signupForm button').disabled = false;
+    return;
+  }
+
+  try {
+    // بررسی وجود نام کاربری
+    const usernameDoc = await db.collection('usernames').doc(username).get();
+    if (usernameDoc.exists) {
+      showToast('❌ نام کاربری انتخاب شده موجود است', 'error');
+      signupSpinner.style.display = 'none';
+      document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+      document.querySelector('#signupForm button').disabled = false;
+      return;
+    }
+
+    // ایجاد کاربر با ایمیل
+    const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+    const user = userCredential.user;
+    
+    // ذخیره اطلاعات کاربر در Firestore
+    await db.collection('users').doc(user.uid).set({
+      username: username,
+      email: email,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // ذخیره نام کاربری برای دسترسی سریع
+    await db.collection('usernames').doc(username).set({
+      uid: user.uid,
+      email: email
+    });
+
+    // ذخیره اطلاعات در localStorage
+    localStorage.setItem('username', username);
+    localStorage.setItem('userEmail', email);
+    
+    showToast('✅ حساب با موفقیت ساخته شد!', 'success');
+    
+    setTimeout(() => {
+      window.location.href = 'index.html';
+    }, 1500);
+    
+  } catch (error) {
+    console.error('Error signing up:', error);
+    let errorMessage = 'خطا در ثبت‌نام';
+    
+    if (error.code === 'auth/email-already-in-use') {
+      errorMessage = 'این ایمیل قبلاً ثبت‌نام کرده است';
+    } else if (error.code === 'auth/invalid-email') {
+      errorMessage = 'ایمیل وارد شده معتبر نیست';
+    } else if (error.code === 'auth/weak-password') {
+      errorMessage = 'رمز عبور بسیار ضعیف است';
+    }
+    
+    showToast('❌ ' + errorMessage, 'error');
+  } finally {
+    signupSpinner.style.display = 'none';
+    document.querySelector('#signupForm button span').textContent = 'ثبت نام';
+    document.querySelector('#signupForm button').disabled = false;
+  }
+});
+
+// بررسی وضعیت ورود کاربر - اگر لاگین کرده مستقیما به صفحه اصلی برود
+auth.onAuthStateChanged((user) => {
+  if (user && window.location.pathname.includes('login.html')) {
+    // کاربر از قبل وارد شده و در صفحه login است
+    const savedUsername = localStorage.getItem('username');
+    if (savedUsername) {
+      window.location.href = 'index.html';
+    }
+  }
+});
+
+// ایجاد ذرات پس از لود صفحه
+window.addEventListener('load', () => {
+  createParticles();
+  
+  // بررسی اگر کاربر قبلاً گزینه مرا به خاطر بسپار را انتخاب کرده
+  if (localStorage.getItem('rememberMe') === 'true') {
+    document.getElementById('rememberMe').checked = true;
+  }
+});
+</script>
+</body>
+</html>

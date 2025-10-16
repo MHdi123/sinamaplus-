@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سینماپلاس 🎬 | تماشای آنلاین فیلم و سریال</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/font-face.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: 'Shabnam', sans-serif; }
+    .movies-row::-webkit-scrollbar { height: 8px; }
+    .movies-row::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+    @keyframes fadeIn { from {opacity:0;transform:translateY(20px);} to {opacity:1;transform:translateY(0);} }
+    .fade-in { animation: fadeIn 0.8s ease-out; }
+    .glass-effect { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); }
+    .card-gradient { background: linear-gradient(135deg, #101010 0%, #1f1f1f 100%); }
+    .movie-card { transition: all 0.3s ease; }
+    .movie-card:hover { transform: translateY(-10px); box-shadow: 0 10px 25px rgba(220, 38, 38, 0.25); }
+    
+    /* استایل برای منوی کاربر */
+    .user-dropdown {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+    }
+    .user-dropdown.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    
+    /* استایل برای پخش کننده ویدیو */
+    .video-player {
+      width: 100%;
+      height: 400px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    
+    /* استایل برای سیستم امتیازدهی */
+    .rating-stars {
+      direction: ltr;
+    }
+    .rating-stars input {
+      display: none;
+    }
+    .rating-stars label {
+      font-size: 24px;
+      color: #ddd;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .rating-stars input:checked ~ label,
+    .rating-stars label:hover,
+    .rating-stars label:hover ~ label {
+      color: #ffc107;
+    }
+    
+    /* استایل برای نظرات */
+    .comment {
+      border-bottom: 1px solid #333;
+      padding: 16px 0;
+    }
+    .comment:last-child {
+      border-bottom: none;
+    }
+    
+    /* استایل برای حالت تئاتر */
+    .theater-mode {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+      background: #000;
+    }
+    
+    /* استایل برای حالت شب/روز */
+    body.light-mode {
+      background: #f5f5f5;
+      color: #333;
+    }
+    body.light-mode .glass-effect {
+      background: rgba(255, 255, 255, 0.9);
+    }
+    body.light-mode .card-gradient {
+      background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+      color: #333;
+    }
+    body.light-mode .bg-gray-800 {
+      background-color: #e5e5e5;
+      color: #333;
+    }
+    body.light-mode .bg-gray-900 {
+      background-color: #d4d4d4;
+    }
+    body.light-mode .text-gray-400 {
+      color: #666;
+    }
+    
+    /* استایل برای سیستم اشتراک */
+    .subscription-card {
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+    .subscription-card:hover {
+      transform: translateY(-5px);
+    }
+    .subscription-card.popular {
+      border-color: #eab308;
+      position: relative;
+    }
+    .subscription-card.popular::before {
+      content: "پیشنهاد ویژه";
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #eab308;
+      color: #000;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* استایل‌های جدید برای امکانات پیشرفته */
+    .header-glass {
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(15px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .header-scrolled {
+      background: rgba(0, 0, 0, 0.95);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    .search-container {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .search-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: rgba(30, 30, 30, 0.95);
+      backdrop-filter: blur(15px);
+      border-radius: 0 0 12px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: none;
+      max-height: 300px;
+      overflow-y: auto;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+    }
+    
+    .search-suggestions.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    
+    .suggestion-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .suggestion-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    
+    .suggestion-item:last-child {
+      border-bottom: none;
+    }
+    
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .language-dropdown {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+    }
+    
+    .language-dropdown.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    
+    .nav-link {
+      position: relative;
+      padding: 8px 0;
+    }
+    
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 0;
+      height: 2px;
+      background: #ef4444;
+      transition: width 0.3s ease;
+    }
+    
+    .nav-link:hover::after {
+      width: 100%;
+    }
+    
+    .nav-link.active::after {
+      width: 100%;
+    }
+    
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+    }
+    
+    .mobile-menu.open {
+      transform: translateX(0);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+    
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+    
+    /* انیمیشن‌های جدید */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .slide-in {
+      animation: slideIn 0.5s ease-out;
+    }
+    
+    /* استایل‌های جدید برای بخش‌های اضافه شده */
+    .watch-progress {
+      height: 4px;
+      background: #374151;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    
+    .watch-progress-fill {
+      height: 100%;
+      background: #ef4444;
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+    
+    .continue-watching-card {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .continue-watching-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: #ef4444;
+      z-index: 10;
+    }
+    
+    .live-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #ef4444;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      animation: pulse 1.5s infinite;
+    }
+    
+    .trending-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: #eab308;
+      color: black;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .premium-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: linear-gradient(135deg, #eab308, #f59e0b);
+      color: black;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    
+    .category-filter {
+      transition: all 0.3s ease;
+    }
+    
+    .category-filter.active {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .movie-card-premium {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .movie-card-premium::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    
+    .movie-card-premium:hover::after {
+      opacity: 1;
+    }
+    
+    .watch-party-indicator {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(59, 130, 246, 0.9);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .audio-indicator {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body class="bg-black text-white">
+
+<!-- هدر بهبود یافته -->
+<header id="mainHeader" class="fixed w-full z-50 header-glass px-6 py-3 transition-all duration-300">
+  <div class="flex items-center justify-between">
+    <!-- بخش سمت راست: لوگو و منو -->
+    <div class="flex items-center gap-8">
+      <!-- لوگو -->
+      <h1 class="text-2xl font-bold text-red-600 flex items-center gap-2">
+        <i class="fas fa-film"></i>
+        <a href="index.html" class="hover:text-red-500 transition-colors">سینماپلاس</a>
+      </h1>
+      
+      <!-- منوی اصلی -->
+      <nav class="hidden lg:flex items-center gap-6">
+        <a href="index.html" class="nav-link text-white hover:text-red-500 transition-colors active">خانه</a>
+        <a href="movies.html" class="nav-link text-white hover:text-red-500 transition-colors">فیلم‌ها</a>
+        <a href="series.html" class="nav-link text-white hover:text-red-500 transition-colors">سریال‌ها</a>
+        <a href="categories.html" class="nav-link text-white hover:text-red-500 transition-colors">دسته‌بندی‌ها</a>
+        <a href="mylist.html" class="nav-link text-white hover:text-red-500 transition-colors">لیست من</a>
+        <a href="live.html" class="nav-link text-white hover:text-red-500 transition-colors">پخش زنده</a>
+      </nav>
+    </div>
+
+    <!-- بخش سمت چپ: جستجو و ابزارها -->
+    <div class="flex items-center gap-4">
+      <!-- دکمه منوی موبایل -->
+      <button id="mobileMenuToggle" class="lg:hidden p-2 rounded-lg btn-secondary transition-colors">
+        <i class="fas fa-bars text-lg"></i>
+      </button>
+      
+      <!-- جستجو -->
+      <div class="search-container hidden md:block relative">
+        <div class="flex items-center">
+          <input 
+            id="siteSearch" 
+            type="text" 
+            placeholder="جستجو فیلم، سریال، بازیگر..." 
+            class="bg-gray-800/70 text-white p-2 pl-10 rounded-full w-80 focus:outline-none focus:ring-2 focus:ring-red-600 transition-all duration-300"
+          >
+          <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+        </div>
+        
+        <!-- پیشنهادات جستجو -->
+        <div id="searchSuggestions" class="search-suggestions">
+          <!-- محتوای پیشنهادات توسط JavaScript پر می‌شود -->
+        </div>
+      </div>
+      
+      <!-- ابزارها -->
+      <div class="flex items-center gap-3">
+        <!-- دکمه تغییر حالت شب/روز -->
+        <button id="themeToggle" class="p-2 rounded-full btn-secondary transition-colors" title="تغییر حالت">
+          <i class="fas fa-moon"></i>
+        </button>
+        
+        <!-- دکمه تغییر زبان -->
+        <div class="relative">
+          <button id="languageToggle" class="p-2 rounded-full btn-secondary transition-colors flex items-center gap-1" title="تغییر زبان">
+            <i class="fas fa-globe"></i>
+            <span class="text-sm">FA</span>
+            <i class="fas fa-chevron-down text-xs mt-1"></i>
+          </button>
+          
+          <div id="languageDropdown" class="language-dropdown absolute left-0 mt-2 w-40 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 z-50">
+            <button class="w-full text-right px-4 py-3 hover:bg-gray-700 rounded-t-xl flex items-center gap-3" data-lang="fa">
+              <span class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-xs">فا</span>
+              فارسی
+            </button>
+            <button class="w-full text-right px-4 py-3 hover:bg-gray-700 flex items-center gap-3" data-lang="en">
+              <span class="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center text-xs">EN</span>
+              English
+            </button>
+            <button class="w-full text-right px-4 py-3 hover:bg-gray-700 rounded-b-xl flex items-center gap-3" data-lang="ar">
+              <span class="w-6 h-6 rounded-full bg-red-500 flex items-center justify-center text-xs">ع</span>
+              العربية
+            </button>
+          </div>
+        </div>
+        
+        <!-- نوتیفیکیشن -->
+        <div class="relative">
+          <button id="notificationToggle" class="p-2 rounded-full btn-secondary transition-colors relative" title="نوتیفیکیشن">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge">3</span>
+          </button>
+          
+          <!-- پنل نوتیفیکیشن -->
+          <div id="notificationPanel" class="absolute left-0 mt-2 w-80 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 z-50 opacity-0 invisible transition-all duration-300 transform -translate-y-2">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center">
+              <h3 class="font-bold">اعلان‌ها</h3>
+              <button class="text-xs text-gray-400 hover:text-white">مشاهده همه</button>
+            </div>
+            <div class="max-h-80 overflow-y-auto">
+              <div class="p-3 border-b border-gray-700/50 hover:bg-gray-700/30 transition-colors cursor-pointer">
+                <div class="flex gap-3">
+                  <div class="w-10 h-10 bg-red-500/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-film text-red-500"></i>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm">فیلم جدید "طلوع ابدی" اضافه شد</p>
+                    <span class="text-xs text-gray-400">2 ساعت پیش</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-3 border-b border-gray-700/50 hover:bg-gray-700/30 transition-colors cursor-pointer">
+                <div class="flex gap-3">
+                  <div class="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-tv text-blue-500"></i>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm">قسمت جدید از "شب نهایی" منتشر شد</p>
+                    <span class="text-xs text-gray-400">5 ساعت پیش</span>
+                  </div>
+                </div>
+              </div>
+              <div class="p-3 hover:bg-gray-700/30 transition-colors cursor-pointer">
+                <div class="flex gap-3">
+                  <div class="w-10 h-10 bg-yellow-500/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-gift text-yellow-500"></i>
+                  </div>
+                  <div class="flex-1">
+                    <p class="text-sm">اشتراک شما 3 روز دیگر به پایان می‌رسد</p>
+                    <span class="text-xs text-gray-400">1 روز پیش</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- بخش کاربر -->
+        <div id="userSection" class="flex items-center">
+          <!-- محتوای این بخش توسط JavaScript پر می‌شود -->
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- منوی موبایل -->
+<div id="mobileMenu" class="mobile-menu fixed inset-0 z-40 bg-black/95 backdrop-blur-lg lg:hidden">
+  <div class="flex flex-col h-full">
+    <div class="p-6 border-b border-gray-800 flex justify-between items-center">
+      <h2 class="text-xl font-bold text-red-600 flex items-center gap-2">
+        <i class="fas fa-film"></i>
+        سینماپلاس
+      </h2>
+      <button id="mobileMenuClose" class="p-2 rounded-lg btn-secondary">
+        <i class="fas fa-times text-lg"></i>
+      </button>
+    </div>
+    
+    <div class="flex-1 p-6 space-y-6">
+      <a href="index.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-home w-6"></i>
+        خانه
+      </a>
+      <a href="movies.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-film w-6"></i>
+        فیلم‌ها
+      </a>
+      <a href="series.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-tv w-6"></i>
+        سریال‌ها
+      </a>
+      <a href="categories.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-th-large w-6"></i>
+        دسته‌بندی‌ها
+      </a>
+      <a href="mylist.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-bookmark w-6"></i>
+        لیست من
+      </a>
+      <a href="live.html" class="block py-3 text-lg border-b border-gray-800 hover:text-red-500 transition-colors flex items-center gap-3">
+        <i class="fas fa-broadcast-tower w-6"></i>
+        پخش زنده
+      </a>
+    </div>
+    
+    <div class="p-6 border-t border-gray-800">
+      <div class="flex justify-around">
+        <button class="p-3 rounded-full btn-secondary">
+          <i class="fas fa-moon"></i>
+        </button>
+        <button class="p-3 rounded-full btn-secondary">
+          <i class="fas fa-globe"></i>
+        </button>
+        <button class="p-3 rounded-full btn-secondary relative">
+          <i class="fas fa-bell"></i>
+          <span class="notification-badge">3</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="pt-28 pb-28 max-w-7xl mx-auto px-4 space-y-16 fade-in">
+
+  <!-- بنر اصلی -->
+  <section class="relative rounded-2xl overflow-hidden h-[70vh] flex items-end">
+    <div class="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent z-10"></div>
+    <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1925&q=80"
+         class="absolute inset-0 w-full h-full object-cover" alt="فیلم برجسته">
+    <div class="relative z-20 p-8 w-full max-w-2xl">
+      <div class="flex items-center gap-4 mb-4">
+        <span class="bg-red-600 text-white px-3 py-1 rounded-full text-sm">جدید</span>
+        <span class="bg-gray-700 text-white px-3 py-1 rounded-full text-sm">IMDb 8.5</span>
+        <span class="text-gray-300">۲۰۲۴</span>
+        <span class="text-gray-300">۲ساعت ۱۵دقیقه</span>
+        <span class="premium-badge">پریمیوم</span>
+      </div>
+
+      <h2 class="text-4xl md:text-5xl font-bold mb-4">پادشاهی سایه‌ها</h2>
+      <p class="text-lg text-gray-300 mb-6">در دنیایی پر از رمز و راز، یک جنگجوی افسانه‌ای باید با نیروهای تاریکی مبارزه کند تا آینده بشریت را نجات دهد.</p>
+
+      <div class="flex gap-4">
+        <a href="watch.html?id=shadow-king" class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-full font-bold flex items-center gap-2 transition-all hover:scale-105">
+          <i class="fas fa-play"></i> تماشا کن
+        </a>
+        <a href="movies.html" class="bg-gray-700 hover:bg-gray-600 px-6 py-3 rounded-full font-bold flex items-center gap-2 transition-all">
+          <i class="fas fa-info-circle"></i> اطلاعات بیشتر
+        </a>
+        <a href="mylist.html" class="bg-gray-800 hover:bg-gray-700 w-12 h-12 rounded-full flex items-center justify-center transition-all" title="افزودن به لیست من">
+          <i class="far fa-bookmark"></i>
+        </a>
+        <button class="bg-gray-800 hover:bg-gray-700 w-12 h-12 rounded-full flex items-center justify-center transition-all" title="دانلود" id="downloadBtn">
+          <i class="fas fa-download"></i>
+        </button>
+        <button class="bg-blue-600 hover:bg-blue-700 w-12 h-12 rounded-full flex items-center justify-center transition-all" title="پخش گروهی" id="watchPartyBtn">
+          <i class="fas fa-users"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ادامه تماشا -->
+  <section id="continueWatchingSection" class="hidden">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-history text-green-500"></i> ادامه تماشا
+      </h3>
+      <a href="continue-watching.html" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        مشاهده همه <i class="fas fa-chevron-left text-sm"></i>
+      </a>
+    </div>
+
+    <div class="movies-row flex gap-6 overflow-x-auto pb-4" id="continueWatchingRow">
+      <!-- محتوای ادامه تماشا توسط JavaScript اضافه می‌شود -->
+    </div>
+  </section>
+
+  <!-- پخش زنده -->
+  <section id="liveSection" class="hidden">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-broadcast-tower text-red-500"></i> پخش زنده
+      </h3>
+      <a href="live.html" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        مشاهده همه <i class="fas fa-chevron-left text-sm"></i>
+      </a>
+    </div>
+
+    <div class="movies-row flex gap-6 overflow-x-auto pb-4" id="liveRow">
+      <!-- محتوای پخش زنده توسط JavaScript اضافه می‌شود -->
+    </div>
+  </section>
+
+  <!-- پخش کننده ویدیو (مخفی شده) -->
+  <div id="videoPlayerContainer" class="hidden my-8">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-xl font-bold">در حال پخش: <span id="currentVideoTitle">پادشاهی سایه‌ها</span></h3>
+      <div class="flex gap-2">
+        <button id="qualityBtn" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-sm">کیفیت: 1080p</button>
+        <button id="theaterModeBtn" class="bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-sm">حالت تئاتر</button>
+        <button id="watchPartyBtn" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-sm">پخش گروهی</button>
+        <button id="closePlayerBtn" class="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-sm">بستن</button>
+      </div>
+    </div>
+    <div class="video-player relative">
+      <video id="mainVideoPlayer" class="w-full h-full" controls>
+        <source src="#" type="video/mp4">
+        مرورگر شما از پخش ویدیو پشتیبانی نمی‌کند.
+      </video>
+      <div id="playerControls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4 opacity-0 transition-opacity">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <button id="playPauseBtn" class="text-white">
+              <i class="fas fa-pause"></i>
+            </button>
+            <div class="text-white text-sm">
+              <span id="currentTime">0:00</span> / <span id="duration">0:00</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="volumeBtn" class="text-white">
+              <i class="fas fa-volume-up"></i>
+            </button>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1" class="w-20">
+            <button id="subtitleBtn" class="text-white">
+              <i class="fas fa-closed-captioning"></i>
+            </button>
+            <button id="pipBtn" class="text-white">
+              <i class="fas fa-expand-arrows-alt"></i>
+            </button>
+          </div>
+        </div>
+        <input type="range" id="progressBar" min="0" max="100" value="0" class="w-full mt-2">
+      </div>
+    </div>
+    
+    <!-- پنل پخش گروهی -->
+    <div id="watchPartyPanel" class="mt-4 bg-gray-800 rounded-xl p-4 hidden">
+      <h4 class="text-lg font-bold mb-3">پخش گروهی</h4>
+      <div class="flex gap-4">
+        <div class="flex-1">
+          <p class="text-sm text-gray-300 mb-2">لینک دعوت خود را به اشتراک بگذارید:</p>
+          <div class="flex gap-2">
+            <input type="text" id="watchPartyLink" class="flex-1 bg-gray-700 text-white p-2 rounded" value="https://cinemaplus.com/watch-party/abc123" readonly>
+            <button id="copyLinkBtn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">کپی</button>
+          </div>
+        </div>
+        <div class="flex-1">
+          <p class="text-sm text-gray-300 mb-2">شرکت‌کنندگان:</p>
+          <div class="flex gap-2">
+            <div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-xs">م</div>
+            <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-xs">ع</div>
+            <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-xs">ر</div>
+            <div class="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center text-xs">+2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- سیستم امتیازدهی -->
+  <section id="ratingSection" class="bg-gray-900 rounded-2xl p-6 hidden">
+    <h3 class="text-xl font-bold mb-4">امتیاز دهید به این فیلم</h3>
+    <div class="flex items-center gap-4">
+      <div class="rating-stars">
+        <input type="radio" id="star5" name="rating" value="5">
+        <label for="star5">★</label>
+        <input type="radio" id="star4" name="rating" value="4">
+        <label for="star4">★</label>
+        <input type="radio" id="star3" name="rating" value="3">
+        <label for="star3">★</label>
+        <input type="radio" id="star2" name="rating" value="2">
+        <label for="star2">★</label>
+        <input type="radio" id="star1" name="rating" value="1">
+        <label for="star1">★</label>
+      </div>
+      <button id="submitRating" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded">ثبت امتیاز</button>
+    </div>
+    <div id="ratingResult" class="mt-4 text-green-500 hidden">امتیاز شما با موفقیت ثبت شد!</div>
+  </section>
+
+  <!-- سیستم نظرات -->
+  <section id="commentsSection" class="bg-gray-900 rounded-2xl p-6 hidden">
+    <h3 class="text-xl font-bold mb-4">نظرات کاربران</h3>
+    <div class="mb-6">
+      <textarea id="commentInput" class="w-full bg-gray-800 text-white p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-600" rows="3" placeholder="نظر خود را بنویسید..."></textarea>
+      <button id="submitComment" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded mt-2">ارسال نظر</button>
+    </div>
+    <div id="commentsList">
+      <!-- نظرات از طریق JavaScript اضافه می‌شوند -->
+    </div>
+  </section>
+
+  <!-- فیلترهای پیشرفته -->
+  <section class="bg-gray-900 rounded-2xl p-6">
+    <h3 class="text-xl font-bold mb-4">فیلترهای پیشرفته</h3>
+    <div class="flex flex-wrap gap-4">
+      <div class="flex items-center gap-2">
+        <label for="genreFilter" class="text-sm">ژانر:</label>
+        <select id="genreFilter" class="bg-gray-800 text-white p-2 rounded">
+          <option value="">همه ژانرها</option>
+          <option value="action">اکشن</option>
+          <option value="drama">درام</option>
+          <option value="comedy">کمدی</option>
+          <option value="sci-fi">علمی-تخیلی</option>
+          <option value="thriller">هیجان‌انگیز</option>
+        </select>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label for="yearFilter" class="text-sm">سال:</label>
+        <select id="yearFilter" class="bg-gray-800 text-white p-2 rounded">
+          <option value="">همه سال‌ها</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+          <option value="2021">2021</option>
+        </select>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label for="ratingFilter" class="text-sm">امتیاز:</label>
+        <select id="ratingFilter" class="bg-gray-800 text-white p-2 rounded">
+          <option value="">همه امتیازها</option>
+          <option value="9">9+</option>
+          <option value="8">8+</option>
+          <option value="7">7+</option>
+          <option value="6">6+</option>
+        </select>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <label for="sortFilter" class="text-sm">مرتب‌سازی:</label>
+        <select id="sortFilter" class="bg-gray-800 text-white p-2 rounded">
+          <option value="popular">محبوب‌ترین</option>
+          <option value="newest">جدیدترین</option>
+          <option value="rating">بالاترین امتیاز</option>
+          <option value="year">سال انتشار</option>
+        </select>
+      </div>
+      
+      <button id="applyFilters" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded">اعمال فیلترها</button>
+      <button id="resetFilters" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">بازنشانی</button>
+    </div>
+  </section>
+
+  <!-- دسته‌بندی‌ها -->
+  <div class="flex gap-4 overflow-x-auto pb-2" id="categoryFilters">
+    <a href="categories.html" class="category-filter bg-red-600 text-white px-4 py-2 rounded-full whitespace-nowrap active">همه</a>
+    <a href="categories.html?cat=action" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">اکشن</a>
+    <a href="categories.html?cat=drama" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">درام</a>
+    <a href="categories.html?cat=comedy" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">کمدی</a>
+    <a href="categories.html?cat=sci-fi" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">علمی-تخیلی</a>
+    <a href="categories.html?cat=thriller" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">هیجان‌انگیز</a>
+    <a href="categories.html?cat=animation" class="category-filter bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">انیمیشن</a>
+    <a href="categories.html?cat=premium" class="category-filter bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-full whitespace-nowrap transition-colors">پریمیوم</a>
+  </div>
+
+  <!-- محبوب‌ترین‌ها -->
+  <section>
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-fire text-red-500"></i> محبوب‌ترین‌ها
+      </h3>
+      <a href="movies.html" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        مشاهده همه <i class="fas fa-chevron-left text-sm"></i>
+      </a>
+    </div>
+
+    <div class="movies-row flex gap-6 overflow-x-auto pb-4">
+      <!-- کارت فیلم 1 -->
+      <div class="movie-card min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=galaxy-invaders" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1489599809505-7c8e1c75fd6f?auto=format&fit=crop&w=800&q=80" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="مهاجمان کهکشان">
+            <div class="absolute top-3 left-3 bg-black/70 text-white px-2 py-1 rounded text-sm flex items-center gap-1">
+              <i class="fas fa-star text-yellow-400"></i><span>۸.۲</span>
+            </div>
+            <div class="trending-badge">ترند</div>
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                <i class="fas fa-play text-xl"></i>
+              </button>
+            </div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">مهاجمان کهکشان</h4>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۳</span><span>اکشن</span><span>۲h</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- کارت فیلم 2 -->
+      <div class="movie-card min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=beach-secret" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=800&q=80" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="راز ساحل">
+            <div class="absolute top-3 left-3 bg-black/70 text-white px-2 py-1 rounded text-sm flex items-center gap-1">
+              <i class="fas fa-star text-yellow-400"></i><span>۷.۹</span>
+            </div>
+            <div class="watch-party-indicator">
+              <i class="fas fa-users"></i> ۵
+            </div>
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                <i class="fas fa-play text-xl"></i>
+              </button>
+            </div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">راز ساحل</h4>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۳</span><span>درام</span><span>۱h 48m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- کارت فیلم 3 -->
+      <div class="movie-card movie-card-premium min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=eternal-dawn" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1594909122845-11baa439b7bf?auto=format&fit=crop&w=800&q=80" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="طلوع ابدی">
+            <div class="absolute top-3 left-3 bg-black/70 text-white px-2 py-1 rounded text-sm flex items-center gap-1">
+              <i class="fas fa-star text-yellow-400"></i><span>۸.۷</span>
+            </div>
+            <div class="premium-badge">پریمیوم</div>
+            <div class="audio-indicator">
+              <i class="fas fa-headphones"></i> دوبله
+            </div>
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                <i class="fas fa-play text-xl"></i>
+              </button>
+            </div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">طلوع ابدی</h4>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۴</span><span>علمی-تخیلی</span><span>۲h 32m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- کارت فیلم 4 -->
+      <div class="movie-card min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=final-night" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1574267432553-4b4628081c31?auto=format&fit=crop&w=800&q=80" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="شب نهایی">
+            <div class="absolute top-3 left-3 bg-black/70 text-white px-2 py-1 rounded text-sm flex items-center gap-1">
+              <i class="fas fa-star text-yellow-400"></i><span>۷.۵</span>
+            </div>
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                <i class="fas fa-play text-xl"></i>
+              </button>
+            </div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">شب نهایی</h4>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۳</span><span>هیجان‌انگیز</span><span>۱h 55m</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- جدیدترین‌ها -->
+  <section>
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-bolt text-yellow-500"></i> جدیدترین‌ها
+      </h3>
+      <a href="movies.html" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        مشاهده همه <i class="fas fa-chevron-left text-sm"></i>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <!-- جدید 1 -->
+      <div class="movie-card card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=flight-to-infinity" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1585951237318-9ea5e175b891?auto=format&fit=crop&w=800&q=80" class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" alt="پرواز به بی‌نهایت">
+            <div class="absolute top-3 left-3 bg-red-600 text-white px-2 py-1 rounded text-xs">جدید</div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">پرواز به بی‌نهایت</h4>
+          <p class="text-sm text-gray-400 mb-3 line-clamp-2">داستان یک خلبان که در مأموریتی مرزی با رازی بزرگ روبرو می‌شود.</p>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۴</span><span>ماجراجویی</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- جدید 2 -->
+      <div class="movie-card card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=dance-with-wolves" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?auto=format&fit=crop&w=800&q=80" class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" alt="رقص با گرگ‌ها">
+            <div class="absolute top-3 left-3 bg-red-600 text-white px-2 py-1 rounded text-xs">جدید</div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">رقص با گرگ‌ها</h4>
+          <p class="text-sm text-gray-400 mb-3 line-clamp-2">یک داستان عاشقانه در دل طبیعت بکر و خشن کوهستان.</p>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۴</span><span>عاشقانه</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- جدید 3 -->
+      <div class="movie-card card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=mysterious-code" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=800&q=80" class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" alt="کد مرموز">
+            <div class="absolute top-3 left-3 bg-red-600 text-white px-2 py-1 rounded text-xs">جدید</div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">کد مرموز</h4>
+          <p class="text-sm text-gray-400 mb-3 line-clamp-2">هکری نابغه درگیر بزرگترین توطئه سایبری تاریخ می‌شود.</p>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۴</span><span>هیجان‌انگیز</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- جدید 4 -->
+      <div class="movie-card card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="watch.html?id=lost-city" class="block">
+          <div class="relative overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1551524164-6ca5f5f37b52?auto=format&fit=crop&w=800&q=80" class="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" alt="شهر گمشده">
+            <div class="absolute top-3 left-3 bg-red-600 text-white px-2 py-1 rounded text-xs">جدید</div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">شهر گمشده</h4>
+          <p class="text-sm text-gray-400 mb-3 line-clamp-2">تیمی از باستان‌شناسان به جستجوی شهری افسانه‌ای در قلب آمازون می‌روند.</p>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>۲۰۲۴</span><span>ماجراجویی</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- پیشنهادات هوشمند -->
+  <section id="recommendationsSection" class="bg-gradient-to-r from-gray-900 to-black rounded-2xl p-8 hidden">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-robot text-blue-500"></i> پیشنهادات هوشمند برای شما
+      </h3>
+      <button id="refreshRecommendations" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        بروزرسانی <i class="fas fa-sync-alt text-sm"></i>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="recommendationsGrid">
+      <!-- پیشنهادات از طریق JavaScript اضافه می‌شوند -->
+    </div>
+  </section>
+
+  <!-- سیستم اشتراک -->
+  <section id="subscriptionSection" class="bg-gradient-to-r from-red-900 to-black rounded-2xl p-8 hidden">
+    <div class="text-center mb-8">
+      <h3 class="text-3xl font-bold mb-4">پلن‌های اشتراک سینماپلاس</h3>
+      <p class="text-gray-300 max-w-2xl mx-auto">با انتخاب پلن مناسب، به تمام محتوای سینماپلاس دسترسی نامحدود داشته باشید و از تماشای فیلم و سریال لذت ببرید.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+      <!-- پلن پایه -->
+      <div class="subscription-card bg-gray-800 rounded-2xl p-6">
+        <h4 class="text-xl font-bold mb-2">پایه</h4>
+        <div class="text-3xl font-bold mb-4">۵۰,۰۰۰ <span class="text-lg text-gray-400">تومان/ماه</span></div>
+        <ul class="space-y-3 mb-6">
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> دسترسی به فیلم‌ها</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> کیفیت 720p</li>
+          <li class="flex items-center gap-2"><i class="fas fa-times text-red-500"></i> دانلود آفلاین</li>
+          <li class="flex items-center gap-2"><i class="fas fa-times text-red-500"></i> پخش همزمان در 4 دستگاه</li>
+        </ul>
+        <button class="w-full bg-gray-700 hover:bg-gray-600 py-3 rounded-lg font-bold transition-colors">انتخاب پلن</button>
+      </div>
+
+      <!-- پلن استاندارد -->
+      <div class="subscription-card popular bg-gray-800 rounded-2xl p-6">
+        <h4 class="text-xl font-bold mb-2">استاندارد</h4>
+        <div class="text-3xl font-bold mb-4">۸۰,۰۰۰ <span class="text-lg text-gray-400">تومان/ماه</span></div>
+        <ul class="space-y-3 mb-6">
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> دسترسی به فیلم‌ها و سریال‌ها</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> کیفیت 1080p</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> دانلود آفلاین</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> پخش همزمان در 2 دستگاه</li>
+        </ul>
+        <button class="w-full bg-red-600 hover:bg-red-700 py-3 rounded-lg font-bold transition-colors">انتخاب پلن</button>
+      </div>
+
+      <!-- پلن پریمیوم -->
+      <div class="subscription-card bg-gray-800 rounded-2xl p-6">
+        <h4 class="text-xl font-bold mb-2">پریمیوم</h4>
+        <div class="text-3xl font-bold mb-4">۱۲۰,۰۰۰ <span class="text-lg text-gray-400">تومان/ماه</span></div>
+        <ul class="space-y-3 mb-6">
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> دسترسی به تمام محتوا</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> کیفیت 4K</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> دانلود آفلاین نامحدود</li>
+          <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> پخش همزمان در 4 دستگاه</li>
+        </ul>
+        <button class="w-full bg-gray-700 hover:bg-gray-600 py-3 rounded-lg font-bold transition-colors">انتخاب پلن</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ویژه -->
+  <section class="bg-gradient-to-r from-gray-900 to-black rounded-2xl p-8">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-2xl font-bold flex items-center gap-2">
+        <i class="fas fa-crown text-yellow-500"></i> محتوای ویژه
+      </h3>
+      <a href="movies.html" class="text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+        مشاهده همه <i class="fas fa-chevron-left text-sm"></i>
+      </a>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-8">
+      <div class="md:w-2/3">
+        <div class="relative rounded-xl overflow-hidden h-80">
+          <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1159&q=80" class="w-full h-full object-cover" alt="محتوای ویژه">
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div>
+          <div class="absolute bottom-6 right-6 left-6">
+            <h4 class="text-2xl font-bold mb-2">فیلم‌های برنده اسکار ۲۰۲۴</h4>
+            <p class="text-gray-300 mb-4">تماشای مجموعه کامل فیلم‌های برنده و نامزد اسکار در سال جاری</p>
+            <a href="movies.html?tag=oscar-2024" class="bg-red-600 hover:bg-red-700 px-6 py-2 rounded-full font-bold">تماشا کنید</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:w-1/3 flex flex-col gap-4">
+        <a href="movies.html?tag=top-decade" class="bg-gray-800 rounded-xl p-4 flex gap-4 items-center hover:bg-gray-700 transition-colors">
+          <div class="w-16 h-16 bg-red-600 rounded-lg flex items-center justify-center">
+            <i class="fas fa-trophy text-white"></i>
+          </div>
+          <div>
+            <h4 class="font-bold">برترین‌های دهه</h4>
+            <p class="text-sm text-gray-400">فیلم‌های پرفروش ۱۰ سال گذشته</p>
+          </div>
+        </a>
+
+        <a href="movies.html?tag=comedy" class="bg-gray-800 rounded-xl p-4 flex gap-4 items-center hover:bg-gray-700 transition-colors">
+          <div class="w-16 h-16 bg-blue-600 rounded-lg flex items-center justify-center">
+            <i class="fas fa-theater-masks text-white"></i>
+          </div>
+          <div>
+            <h4 class="font-bold">کمدی‌های برتر</h4>
+            <p class="text-sm text-gray-400">خنده‌دارترین فیلم‌های سال</p>
+          </div>
+        </a>
+
+        <a href="movies.html?tag=fantasy" class="bg-gray-800 rounded-xl p-4 flex gap-4 items-center hover:bg-gray-700 transition-colors">
+          <div class="w-16 h-16 bg-green-600 rounded-lg flex items-center justify-center">
+            <i class="fas fa-dragon text-white"></i>
+          </div>
+          <div>
+            <h4 class="font-bold">فانتزی و افسانه</h4>
+            <p class="text-sm text-gray-400">جهان‌های خیالی و شگفت‌انگیز</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- فوتر -->
+<footer class="bg-black/90 text-gray-400 py-12 px-4">
+  <div class="max-w-7xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+      <div>
+        <h4 class="text-white text-lg font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-film text-red-600"></i> سینماپلاس
+        </h4>
+        <p class="text-sm mb-4">بهترین سرویس استریم فیلم و سریال با کیفیت بالا و محتوای متنوع برای تمام سلیقه‌ها.</p>
+        <div class="flex gap-4">
+          <a href="#" class="bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-700 transition-colors"><i class="fab fa-instagram"></i></a>
+          <a href="#" class="bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-700 transition-colors"><i class="fab fa-telegram"></i></a>
+          <a href="#" class="bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-700 transition-colors"><i class="fab fa-twitter"></i></a>
+          <a href="#" class="bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-700 transition-colors"><i class="fab fa-youtube"></i></a>
+        </div>
+      </div>
+
+      <div>
+        <h4 class="text-white text-lg font-bold mb-4">لینک‌های مفید</h4>
+        <ul class="space-y-2">
+          <li><a href="index.html" class="hover:text-white">خانه</a></li>
+          <li><a href="movies.html" class="hover:text-white">فیلم‌ها</a></li>
+          <li><a href="series.html" class="hover:text-white">سریال‌ها</a></li>
+          <li><a href="categories.html" class="hover:text-white">دسته‌بندی‌ها</a></li>
+          <li><a href="contact.html" class="hover:text-white">تماس با ما</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="text-white text-lg font-bold mb-4">حساب کاربری</h4>
+        <ul class="space-y-2">
+          <li><a href="login.html" class="hover:text-white">ورود به حساب</a></li>
+          <li><a href="login.html" class="hover:text-white">ایجاد حساب</a></li>
+          <li><a href="login.html?reset=true" class="hover:text-white">فراموشی رمز</a></li>
+          <li><a href="help.html" class="hover:text-white">راهنمایی</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="text-white text-lg font-bold mb-4">تماس با ما</h4>
+        <ul class="space-y-2">
+          <li class="flex items-center gap-2"><i class="fas fa-map-marker-alt text-red-600"></i>آمل- خ نور</li>
+          <li class="flex items-center gap-2"><i class="fas fa-phone text-red-600"></i> 011-1234567890</li>
+          <li class="flex items-center gap-2"><i class="fas fa-envelope text-red-600"></i> info@cinemaplus.com</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-8 border-t border-gray-800 text-center">
+      <p>© ۲۰۲۵ سینماپلاس | تمام حقوق محفوظ است</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // اسکریپت مدیریت وضعیت کاربر و امکانات جدید
+  document.addEventListener('DOMContentLoaded', function() {
+    // مدیریت اسکرول هدر
+    const header = document.getElementById('mainHeader');
+    
+    window.addEventListener('scroll', function() {
+      if (window.scrollY > 50) {
+        header.classList.add('header-scrolled');
+      } else {
+        header.classList.remove('header-scrolled');
+      }
+    });
+    
+    // مدیریت منوی موبایل
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const mobileMenuClose = document.getElementById('mobileMenuClose');
+    const mobileMenu = document.getElementById('mobileMenu');
+    
+    mobileMenuToggle.addEventListener('click', function() {
+      mobileMenu.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    });
+    
+    mobileMenuClose.addEventListener('click', function() {
+      mobileMenu.classList.remove('open');
+      document.body.style.overflow = 'auto';
+    });
+    
+    // مدیریت جستجو
+    const searchInput = document.getElementById('siteSearch');
+    const searchSuggestions = document.getElementById('searchSuggestions');
+    
+    if (searchInput) {
+      // نمونه داده برای پیشنهادات جستجو
+      const sampleSuggestions = [
+        { type: 'فیلم', title: 'پادشاهی سایه‌ها', year: '2024', category: 'اکشن' },
+        { type: 'فیلم', title: 'طلوع ابدی', year: '2024', category: 'علمی-تخیلی' },
+        { type: 'سریال', title: 'شب نهایی', year: '2023', category: 'هیجان‌انگیز' },
+        { type: 'فیلم', title: 'مهاجمان کهکشان', year: '2023', category: 'اکشن' },
+        { type: 'فیلم', title: 'راز ساحل', year: '2023', category: 'درام' },
+        { type: 'بازیگر', title: 'برد پیت', category: 'بازیگر' },
+        { type: 'کارگردان', title: 'کریستوفر نولان', category: 'کارگردان' }
+      ];
+      
+      searchInput.addEventListener('focus', function() {
+        searchSuggestions.classList.add('active');
+      });
+      
+      searchInput.addEventListener('blur', function() {
+        // تاخیر برای اجازه کلیک روی پیشنهادات
+        setTimeout(() => {
+          searchSuggestions.classList.remove('active');
+        }, 200);
+      });
+      
+      searchInput.addEventListener('input', function() {
+        const query = this.value.trim();
+        
+        if (query.length > 0) {
+          // فیلتر کردن پیشنهادات بر اساس جستجو
+          const filtered = sampleSuggestions.filter(item => 
+            item.title.includes(query) || item.category.includes(query)
+          );
+          
+          // نمایش پیشنهادات
+          displaySuggestions(filtered);
+        } else {
+          // نمایش پیشنهادات پرطرفدار اگر جستجو خالی است
+          displayPopularSuggestions();
+        }
+      });
+      
+      function displaySuggestions(suggestions) {
+        if (suggestions.length === 0) {
+          searchSuggestions.innerHTML = `
+            <div class="suggestion-item text-gray-400">
+              <i class="fas fa-search mr-2"></i>
+              نتیجه‌ای یافت نشد
+            </div>
+          `;
+          return;
+        }
+        
+        searchSuggestions.innerHTML = suggestions.map(item => `
+          <div class="suggestion-item" data-type="${item.type}" data-title="${item.title}">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center ${
+                  item.type === 'فیلم' ? 'bg-red-500/20 text-red-500' : 
+                  item.type === 'سریال' ? 'bg-blue-500/20 text-blue-500' : 
+                  'bg-yellow-500/20 text-yellow-500'
+                }">
+                  <i class="${
+                    item.type === 'فیلم' ? 'fas fa-film' : 
+                    item.type === 'سریال' ? 'fas fa-tv' : 
+                    'fas fa-user'
+                  } text-xs"></i>
+                </div>
+                <div>
+                  <div class="font-medium">${item.title}</div>
+                  <div class="text-xs text-gray-400">${item.category} ${item.year ? `• ${item.year}` : ''}</div>
+                </div>
+              </div>
+              <i class="fas fa-chevron-left text-gray-500 text-xs"></i>
+            </div>
+          </div>
+        `).join('');
+        
+        // اضافه کردن event listener به پیشنهادات
+        document.querySelectorAll('.suggestion-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const title = this.getAttribute('data-title');
+            searchInput.value = title;
+            searchSuggestions.classList.remove('active');
+            // در حالت واقعی اینجا کاربر به صفحه نتیجه هدایت می‌شود
+            alert(`جستجو برای: ${title}`);
+          });
+        });
+      }
+      
+      function displayPopularSuggestions() {
+        searchSuggestions.innerHTML = `
+          <div class="p-3 border-b border-gray-700/50 text-sm text-gray-400">
+            جستجوهای پرطرفدار
+          </div>
+          <div class="suggestion-item" data-title="پادشاهی سایه‌ها">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center text-red-500">
+                  <i class="fas fa-film text-xs"></i>
+                </div>
+                <div>
+                  <div class="font-medium">پادشاهی سایه‌ها</div>
+                  <div class="text-xs text-gray-400">اکشن • 2024</div>
+                </div>
+              </div>
+              <i class="fas fa-chevron-left text-gray-500 text-xs"></i>
+            </div>
+          </div>
+          <div class="suggestion-item" data-title="طلوع ابدی">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center text-red-500">
+                  <i class="fas fa-film text-xs"></i>
+                </div>
+                <div>
+                  <div class="font-medium">طلوع ابدی</div>
+                  <div class="text-xs text-gray-400">علمی-تخیلی • 2024</div>
+                </div>
+              </div>
+              <i class="fas fa-chevron-left text-gray-500 text-xs"></i>
+            </div>
+          </div>
+          <div class="suggestion-item" data-title="کریستوفر نولان">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500">
+                  <i class="fas fa-user text-xs"></i>
+                </div>
+                <div>
+                  <div class="font-medium">کریستوفر نولان</div>
+                  <div class="text-xs text-gray-400">کارگردان</div>
+                </div>
+              </div>
+              <i class="fas fa-chevron-left text-gray-500 text-xs"></i>
+            </div>
+          </div>
+        `;
+        
+        // اضافه کردن event listener به پیشنهادات
+        document.querySelectorAll('.suggestion-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const title = this.getAttribute('data-title');
+            searchInput.value = title;
+            searchSuggestions.classList.remove('active');
+            // در حالت واقعی اینجا کاربر به صفحه نتیجه هدایت می‌شود
+            alert(`جستجو برای: ${title}`);
+          });
+        });
+      }
+      
+      // نمایش پیشنهادات پرطرفدار در ابتدا
+      displayPopularSuggestions();
+    }
+    
+    // مدیریت زبان
+    const languageToggle = document.getElementById('languageToggle');
+    const languageDropdown = document.getElementById('languageDropdown');
+    
+    languageToggle.addEventListener('click', function(e) {
+      e.stopPropagation();
+      languageDropdown.classList.toggle('show');
+    });
+    
+    // بستن منوی زبان هنگام کلیک خارج از آن
+    document.addEventListener('click', function() {
+      languageDropdown.classList.remove('show');
+    });
+    
+    // تغییر زبان
+    document.querySelectorAll('#languageDropdown button').forEach(button => {
+      button.addEventListener('click', function() {
+        const lang = this.getAttribute('data-lang');
+        const langText = this.querySelector('span').textContent;
+        document.querySelector('#languageToggle span').textContent = langText;
+        languageDropdown.classList.remove('show');
+        
+        // ذخیره زبان انتخاب شده
+        localStorage.setItem('language', lang);
+        
+        // نمایش پیام
+        alert(`زبان به ${lang === 'fa' ? 'فارسی' : lang === 'en' ? 'English' : 'العربية'} تغییر یافت`);
+      });
+    });
+    
+    // مدیریت نوتیفیکیشن
+    const notificationToggle = document.getElementById('notificationToggle');
+    const notificationPanel = document.getElementById('notificationPanel');
+    
+    notificationToggle.addEventListener('click', function(e) {
+      e.stopPropagation();
+      notificationPanel.classList.toggle('opacity-0');
+      notificationPanel.classList.toggle('invisible');
+      notificationPanel.classList.toggle('-translate-y-2');
+    });
+    
+    // بستن پنل نوتیفیکیشن هنگام کلیک خارج از آن
+    document.addEventListener('click', function() {
+      notificationPanel.classList.add('opacity-0', 'invisible', '-translate-y-2');
+    });
+    
+    // مدیریت حالت شب/روز
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = themeToggle.querySelector('i');
+    
+    // بررسی حالت ذخیره شده
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      document.body.classList.add('light-mode');
+      themeIcon.classList.remove('fa-moon');
+      themeIcon.classList.add('fa-sun');
+    }
+    
+    themeToggle.addEventListener('click', function() {
+      document.body.classList.toggle('light-mode');
+      
+      if (document.body.classList.contains('light-mode')) {
+        localStorage.setItem('theme', 'light');
+        themeIcon.classList.remove('fa-moon');
+        themeIcon.classList.add('fa-sun');
+      } else {
+        localStorage.setItem('theme', 'dark');
+        themeIcon.classList.remove('fa-sun');
+        themeIcon.classList.add('fa-moon');
+      }
+    });
+    
+    // مدیریت بخش کاربر
+    const userSection = document.getElementById('userSection');
+    const username = localStorage.getItem('username');
+    const userEmail = localStorage.getItem('userEmail');
+    
+    if (username && userEmail) {
+      // کاربر لاگین کرده است
+      userSection.innerHTML = `
+        <div class="relative">
+          <button id="userMenuButton" class="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-full font-medium transition-all">
+            <div class="w-8 h-8 bg-gradient-to-r from-red-600 to-red-800 rounded-full flex items-center justify-center">
+              <i class="fas fa-user text-white text-sm"></i>
+            </div>
+            <span>${username}</span>
+            <i class="fas fa-chevron-down text-xs mt-1"></i>
+          </button>
+          
+          <!-- منوی Dropdown -->
+          <div id="userDropdown" class="user-dropdown absolute left-0 mt-2 w-64 bg-gray-800 rounded-xl shadow-2xl border border-gray-700 z-50">
+            <!-- هدر منو -->
+            <div class="p-4 border-b border-gray-700">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-gradient-to-r from-red-600 to-red-800 rounded-full flex items-center justify-center">
+                  <i class="fas fa-user text-white"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-white">${username}</h3>
+                  <p class="text-gray-400 text-sm">${userEmail}</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- آیتم‌های منو -->
+            <div class="p-2 space-y-1">
+              <a href="profile.html" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-white">
+                <i class="fas fa-user-circle text-blue-500 w-5"></i>
+                <span>پروفایل من</span>
+              </a>
+              
+              <a href="watched-movies.html" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-white">
+                <i class="fas fa-eye text-green-500 w-5"></i>
+                <span>فیلم‌های دیده شده</span>
+              </a>
+              
+              <a href="favorites.html" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-white">
+                <i class="fas fa-heart text-red-500 w-5"></i>
+                <span>لیست مورد علاقه</span>
+              </a>
+              
+              <a href="settings.html" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-white">
+                <i class="fas fa-cog text-gray-400 w-5"></i>
+                <span>تنظیمات حساب</span>
+              </a>
+            </div>
+            
+            <!-- بخش خروج -->
+            <div class="p-2 border-t border-gray-700">
+              <button id="logoutBtn" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-red-600 transition-colors text-white bg-red-700/80">
+                <i class="fas fa-sign-out-alt w-5"></i>
+                <span>خروج از حساب</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // مدیریت باز و بسته شدن منوی کاربر
+      const userMenuButton = document.getElementById('userMenuButton');
+      const userDropdown = document.getElementById('userDropdown');
+      
+      userMenuButton.addEventListener('click', function(e) {
+        e.stopPropagation();
+        userDropdown.classList.toggle('show');
+      });
+
+      // بستن منو وقتی جای دیگری کلیک شود
+      document.addEventListener('click', function() {
+        userDropdown.classList.remove('show');
+      });
+
+      // اضافه کردن event listener برای دکمه خروج
+      document.getElementById('logoutBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        if (confirm('آیا مطمئن هستید که می‌خواهید از حساب کاربری خارج شوید؟')) {
+          // پاک کردن اطلاعات از localStorage
+          localStorage.removeItem('username');
+          localStorage.removeItem('userEmail');
+          
+          // رفرش صفحه
+          location.reload();
+        }
+      });
+
+    } else {
+      // کاربر لاگین نکرده است - نمایش دکمه ورود
+      userSection.innerHTML = `
+        <a href="login.html" class="btn-primary px-4 py-2 rounded-full font-medium flex items-center gap-2 hover:shadow-lg transition-all">
+          <i class="fas fa-user"></i>
+          ورود / ثبت‌نام
+        </a>
+      `;
+    }
+
+    // ایجاد المان صدا برای کلیک‌ها
+    const clickSound = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==");
+    
+    function playClickSound() {
+      clickSound.currentTime = 0;
+      clickSound.volume = 0.3;
+      clickSound.play().catch(e => console.log("Playback failed:", e));
+    }
+
+    // اضافه کردن افکت صدا به کارت‌های فیلم
+    const interactiveElements = document.querySelectorAll(
+      '.movie-card, .movie-card button, .bg-red-600, .bg-gray-700, .bg-gray-800'
+    );
+    
+    interactiveElements.forEach(element => {
+      element.addEventListener('click', playClickSound);
+    });
+    
+    // مدیریت hover روی کارت‌ها
+    const movieCards = document.querySelectorAll('.movie-card');
+    movieCards.forEach(card => {
+      card.addEventListener('mouseenter', function() {
+        this.style.transform = 'translateY(-10px)';
+      });
+      
+      card.addEventListener('mouseleave', function() {
+        this.style.transform = 'translateY(0)';
+      });
+    });
+
+    // ادامه تماشا
+    const continueWatchingSection = document.getElementById('continueWatchingSection');
+    const continueWatchingRow = document.getElementById('continueWatchingRow');
+    
+    if (username) {
+      continueWatchingSection.classList.remove('hidden');
+      
+      // نمونه داده برای ادامه تماشا
+      const continueWatchingData = [
+        { title: 'طلوع ابدی', progress: 65, image: 'https://images.unsplash.com/photo-1594909122845-11baa439b7bf?auto=format&fit=crop&w=800&q=80' },
+        { title: 'شب نهایی', progress: 30, image: 'https://images.unsplash.com/photo-1574267432553-4b4628081c31?auto=format&fit=crop&w=800&q=80' },
+        { title: 'راز ساحل', progress: 80, image: 'https://images.unsplash.com/photo-1535016120720-40c646be5580?auto=format&fit=crop&w=800&q=80' }
+      ];
+      
+      continueWatchingRow.innerHTML = continueWatchingData.map(item => `
+        <div class="continue-watching-card movie-card min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+          <a href="watch.html?id=${item.title.replace(/\s+/g, '-').toLowerCase()}" class="block">
+            <div class="relative overflow-hidden">
+              <img src="${item.image}" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="${item.title}">
+              <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                  <i class="fas fa-play text-xl"></i>
+                </button>
+              </div>
+            </div>
+          </a>
+          <div class="p-4">
+            <h4 class="font-bold mb-2">${item.title}</h4>
+            <div class="watch-progress">
+              <div class="watch-progress-fill" style="width: ${item.progress}%"></div>
+            </div>
+            <div class="flex justify-between text-sm text-gray-400 mt-2">
+              <span>${item.progress}% تماشا شده</span>
+              <span>ادامه دهید</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // پخش زنده
+    const liveSection = document.getElementById('liveSection');
+    const liveRow = document.getElementById('liveRow');
+    
+    liveSection.classList.remove('hidden');
+    
+    // نمونه داده برای پخش زنده
+    const liveData = [
+      { title: 'پخش زنده ورزشی', viewers: '1.2K', image: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80' },
+      { title: 'کنسرت آنلاین', viewers: '3.5K', image: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=800&q=80' },
+      { title: 'مصاحبه اختصاصی', viewers: '850', image: 'https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?auto=format&fit=crop&w=800&q=80' }
+    ];
+    
+    liveRow.innerHTML = liveData.map(item => `
+      <div class="movie-card min-w-[280px] card-gradient rounded-xl overflow-hidden relative group cursor-pointer">
+        <a href="live.html?id=${item.title.replace(/\s+/g, '-').toLowerCase()}" class="block">
+          <div class="relative overflow-hidden">
+            <img src="${item.image}" class="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-500" alt="${item.title}">
+            <div class="live-badge">
+              <i class="fas fa-circle mr-1"></i> LIVE
+            </div>
+            <div class="absolute bottom-3 left-3 bg-black/70 text-white px-2 py-1 rounded text-sm flex items-center gap-1">
+              <i class="fas fa-eye"></i> ${item.viewers}
+            </div>
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <button class="bg-red-600 hover:bg-red-700 w-14 h-14 rounded-full flex items-center justify-center transform scale-90 group-hover:scale-100 transition-transform">
+                <i class="fas fa-play text-xl"></i>
+              </button>
+            </div>
+          </div>
+        </a>
+        <div class="p-4">
+          <h4 class="font-bold mb-2">${item.title}</h4>
+          <div class="flex justify-between text-sm text-gray-400">
+            <span>پخش زنده</span>
+            <span>${item.viewers} بیننده</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // فیلترهای دسته‌بندی
+    const categoryFilters = document.querySelectorAll('.category-filter');
+    
+    categoryFilters.forEach(filter => {
+      filter.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        // حذف کلاس active از همه فیلترها
+        categoryFilters.forEach(f => f.classList.remove('active'));
+        
+        // اضافه کردن کلاس active به فیلتر انتخاب شده
+        this.classList.add('active');
+        
+        // در حالت واقعی اینجا محتوای فیلتر شده بارگذاری می‌شود
+        const category = this.textContent.trim();
+        alert(`فیلتر دسته‌بندی: ${category}`);
+      });
+    });
+
+    // فیلترهای پیشرفته
+    const applyFiltersBtn = document.getElementById('applyFilters');
+    const resetFiltersBtn = document.getElementById('resetFilters');
+    
+    applyFiltersBtn.addEventListener('click', function() {
+      const genre = document.getElementById('genreFilter').value;
+      const year = document.getElementById('yearFilter').value;
+      const rating = document.getElementById('ratingFilter').value;
+      const sort = document.getElementById('sortFilter').value;
+      
+      // در حالت واقعی اینجا فیلترها اعمال می‌شوند
+      alert(`فیلترها اعمال شدند:\nژانر: ${genre || 'همه'}\nسال: ${year || 'همه'}\nامتیاز: ${rating || 'همه'}\nمرتب‌سازی: ${sort}`);
+    });
+    
+    resetFiltersBtn.addEventListener('click', function() {
+      document.getElementById('genreFilter').value = '';
+      document.getElementById('yearFilter').value = '';
+      document.getElementById('ratingFilter').value = '';
+      document.getElementById('sortFilter').value = 'popular';
+      alert('فیلترها بازنشانی شدند');
+    });
+
+    // سیستم پخش گروهی
+    const watchPartyBtn = document.getElementById('watchPartyBtn');
+    const watchPartyPanel = document.getElementById('watchPartyPanel');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const watchPartyLink = document.getElementById('watchPartyLink');
+    
+    if (watchPartyBtn) {
+      watchPartyBtn.addEventListener('click', function() {
+        if (username) {
+          watchPartyPanel.classList.toggle('hidden');
+        } else {
+          alert('برای استفاده از پخش گروهی باید وارد حساب کاربری خود شوید');
+        }
+      });
+    }
+    
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', function() {
+        watchPartyLink.select();
+        document.execCommand('copy');
+        alert('لینک دعوت کپی شد');
+      });
+    }
+
+    // بقیه کدهای موجود...
+    // (سیستم امتیازدهی، نظرات، پیشنهادات هوشمند، پخش ویدیو و ...)
+  });
+</script>
+
+</body>
+</html>

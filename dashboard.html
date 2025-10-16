@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پنل مدیریت - سینماپلاس 🎬</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/shabnam-font@v5.0.1/font-face.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.1/firebase-storage-compat.js"></script>
+  
+  <style>
+    body { 
+      font-family: 'Shabnam', sans-serif;
+    }
+    
+    /* انیمیشن‌های سفارشی */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.6s ease-out;
+    }
+    
+    /* اسکرول بار سفارشی */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1f2937;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #4b5563;
+      border-radius: 3px;
+    }
+    
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+    
+    /* افکت hover برای کارت‌ها */
+    .stats-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(220, 38, 38, 0.2);
+    }
+    
+    /* مودال */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-content {
+      background-color: #1f2937;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+    
+    /* لودینگ */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+  <!-- هدر -->
+  <header class="bg-gray-800 border-b border-gray-700">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center">
+          <i class="fas fa-film text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold">پنل مدیریت سینماپلاس</h1>
+      </div>
+      
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3 bg-gray-700 px-4 py-2 rounded-full">
+          <div class="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center">
+            <span class="text-white font-bold" id="adminInitial">م</span>
+          </div>
+          <span id="adminName">مدیر سیستم</span>
+        </div>
+        <button id="logoutBtn" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors">
+          <i class="fas fa-sign-out-alt ml-2"></i>
+          خروج
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
+    <!-- سایدبار -->
+    <aside class="lg:w-64 bg-gray-800 rounded-xl p-4 h-fit lg:sticky lg:top-6 fade-in">
+      <nav class="space-y-2">
+        <a href="#" class="flex items-center gap-3 p-3 bg-red-600 rounded-lg text-white" data-section="dashboard">
+          <i class="fas fa-chart-bar"></i>
+          <span>داشبورد</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 p-3 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors" data-section="movies">
+          <i class="fas fa-film"></i>
+          <span>مدیریت فیلم‌ها</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 p-3 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors" data-section="users">
+          <i class="fas fa-users"></i>
+          <span>مدیریت کاربران</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 p-3 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors" data-section="categories">
+          <i class="fas fa-tags"></i>
+          <span>دسته‌بندی‌ها</span>
+        </a>
+        <a href="#" class="flex items-center gap-3 p-3 text-gray-300 hover:bg-gray-700 rounded-lg transition-colors" data-section="settings">
+          <i class="fas fa-cog"></i>
+          <span>تنظیمات</span>
+        </a>
+      </nav>
+      
+      <div class="mt-8 pt-6 border-t border-gray-700">
+        <h3 class="text-gray-400 text-sm font-bold mb-3">آمار سریع</h3>
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <span class="text-gray-300">فیلم‌ها</span>
+            <span class="bg-gray-700 px-2 py-1 rounded text-sm" id="quickMoviesCount">۰</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-gray-300">کاربران</span>
+            <span class="bg-gray-700 px-2 py-1 rounded text-sm" id="quickUsersCount">۰</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-gray-300">بازدید امروز</span>
+            <span class="bg-gray-700 px-2 py-1 rounded text-sm" id="quickVisitsCount">۰</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- محتوای اصلی -->
+    <main class="flex-1 fade-in">
+      <!-- بخش داشبورد -->
+      <section id="dashboard-section" class="section-content">
+        <!-- آمار کلی -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div class="stats-card bg-gradient-to-br from-red-600 to-red-800 p-6 rounded-xl transition-all duration-300">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-red-100">تعداد فیلم‌ها</p>
+                <h3 class="text-3xl font-bold mt-2" id="moviesCount">۰</h3>
+              </div>
+              <div class="bg-red-500/20 p-3 rounded-lg">
+                <i class="fas fa-film text-2xl text-white"></i>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 mt-4 text-red-100 text-sm">
+              <i class="fas fa-arrow-up"></i>
+              <span id="moviesGrowth">۰ فیلم جدید این ماه</span>
+            </div>
+          </div>
+          
+          <div class="stats-card bg-gradient-to-br from-blue-600 to-blue-800 p-6 rounded-xl transition-all duration-300">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-blue-100">کاربران فعال</p>
+                <h3 class="text-3xl font-bold mt-2" id="usersCount">۰</h3>
+              </div>
+              <div class="bg-blue-500/20 p-3 rounded-lg">
+                <i class="fas fa-users text-2xl text-white"></i>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 mt-4 text-blue-100 text-sm">
+              <i class="fas fa-arrow-up"></i>
+              <span id="usersGrowth">۰ کاربر جدید</span>
+            </div>
+          </div>
+          
+          <div class="stats-card bg-gradient-to-br from-green-600 to-green-800 p-6 rounded-xl transition-all duration-300">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-green-100">بازدید امروز</p>
+                <h3 class="text-3xl font-bold mt-2" id="visitsCount">۰</h3>
+              </div>
+              <div class="bg-green-500/20 p-3 rounded-lg">
+                <i class="fas fa-eye text-2xl text-white"></i>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 mt-4 text-green-100 text-sm">
+              <i class="fas fa-arrow-up"></i>
+              <span id="visitsGrowth">۰٪ افزایش نسبت به دیروز</span>
+            </div>
+          </div>
+          
+          <div class="stats-card bg-gradient-to-br from-purple-600 to-purple-800 p-6 rounded-xl transition-all duration-300">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-purple-100">درآمد ماه</p>
+                <h3 class="text-3xl font-bold mt-2" id="revenueCount">۰</h3>
+              </div>
+              <div class="bg-purple-500/20 p-3 rounded-lg">
+                <i class="fas fa-dollar-sign text-2xl text-white"></i>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 mt-4 text-purple-100 text-sm">
+              <i class="fas fa-arrow-up"></i>
+              <span id="revenueGrowth">۰٪ رشد نسبت به ماه قبل</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- بخش‌های مختلف -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- آخرین فیلم‌های اضافه شده -->
+          <div class="bg-gray-800 rounded-xl p-6">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-xl font-bold">آخرین فیلم‌های اضافه شده</h2>
+              <a href="#" class="text-red-400 hover:text-red-300 text-sm" id="viewAllMovies">مشاهده همه</a>
+            </div>
+            
+            <div class="space-y-4 custom-scrollbar max-h-96 overflow-y-auto" id="latestMoviesList">
+              <!-- فیلم‌ها اینجا بارگذاری می‌شوند -->
+              <div class="text-center py-8 text-gray-400">
+                <div class="loading mx-auto mb-2"></div>
+                <p>در حال بارگذاری...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- فعالیت‌های اخیر -->
+          <div class="bg-gray-800 rounded-xl p-6">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-xl font-bold">فعالیت‌های اخیر</h2>
+              <a href="#" class="text-red-400 hover:text-red-300 text-sm" id="viewAllActivities">مشاهده همه</a>
+            </div>
+            
+            <div class="space-y-4 custom-scrollbar max-h-96 overflow-y-auto" id="recentActivities">
+              <!-- فعالیت‌ها اینجا بارگذاری می‌شوند -->
+              <div class="text-center py-8 text-gray-400">
+                <div class="loading mx-auto mb-2"></div>
+                <p>در حال بارگذاری...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- دکمه‌های اقدام سریع -->
+        <div class="mt-8 bg-gray-800 rounded-xl p-6">
+          <h2 class="text-xl font-bold mb-6">اقدامات سریع</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <button class="bg-red-600 hover:bg-red-700 p-4 rounded-lg flex flex-col items-center gap-2 transition-colors" id="addMovieBtn">
+              <i class="fas fa-plus text-2xl"></i>
+              <span>فیلم جدید</span>
+            </button>
+            
+            <button class="bg-blue-600 hover:bg-blue-700 p-4 rounded-lg flex flex-col items-center gap-2 transition-colors" id="manageUsersBtn">
+              <i class="fas fa-users text-2xl"></i>
+              <span>مدیریت کاربران</span>
+            </button>
+            
+            <button class="bg-green-600 hover:bg-green-700 p-4 rounded-lg flex flex-col items-center gap-2 transition-colors" id="reportsBtn">
+              <i class="fas fa-chart-line text-2xl"></i>
+              <span>گزارشات</span>
+            </button>
+            
+            <button class="bg-purple-600 hover:bg-purple-700 p-4 rounded-lg flex flex-col items-center gap-2 transition-colors" id="settingsBtn">
+              <i class="fas fa-cog text-2xl"></i>
+              <span>تنظیمات</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش مدیریت فیلم‌ها -->
+      <section id="movies-section" class="section-content hidden">
+        <div class="bg-gray-800 rounded-xl p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold">مدیریت فیلم‌ها</h2>
+            <button class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors" id="addNewMovieBtn">
+              <i class="fas fa-plus"></i>
+              <span>افزودن فیلم جدید</span>
+            </button>
+          </div>
+          
+          <div class="mb-6 flex flex-wrap gap-4">
+            <div class="relative flex-1 min-w-[200px]">
+              <input type="text" id="movieSearch" placeholder="جستجوی فیلم..." class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-red-500">
+              <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+            </div>
+            <select id="movieCategoryFilter" class="bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500">
+              <option value="">همه دسته‌بندی‌ها</option>
+              <option value="اکشن">اکشن</option>
+              <option value="درام">درام</option>
+              <option value="کمدی">کمدی</option>
+              <option value="علمی-تخیلی">علمی-تخیلی</option>
+              <option value="هیجان‌انگیز">هیجان‌انگیز</option>
+            </select>
+          </div>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full text-right">
+              <thead class="bg-gray-700">
+                <tr>
+                  <th class="py-3 px-4">پوستر</th>
+                  <th class="py-3 px-4">عنوان</th>
+                  <th class="py-3 px-4">دسته‌بندی</th>
+                  <th class="py-3 px-4">سال انتشار</th>
+                  <th class="py-3 px-4">امتیاز</th>
+                  <th class="py-3 px-4">عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="moviesTableBody">
+                <!-- داده‌های فیلم‌ها اینجا بارگذاری می‌شوند -->
+                <tr>
+                  <td colspan="6" class="text-center py-8 text-gray-400">
+                    <div class="loading mx-auto mb-2"></div>
+                    <p>در حال بارگذاری...</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="mt-6 flex justify-between items-center">
+            <div class="text-gray-400 text-sm">
+              نمایش <span id="moviesStart">۰</span> تا <span id="moviesEnd">۰</span> از <span id="moviesTotal">۰</span> فیلم
+            </div>
+            <div class="flex gap-2">
+              <button id="prevPage" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                قبلی
+              </button>
+              <button id="nextPage" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                بعدی
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش مدیریت کاربران -->
+      <section id="users-section" class="section-content hidden">
+        <div class="bg-gray-800 rounded-xl p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold">مدیریت کاربران</h2>
+            <div class="flex gap-2">
+              <button class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors" id="refreshUsersBtn">
+                <i class="fas fa-sync-alt"></i>
+                <span>بروزرسانی</span>
+              </button>
+              <button class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors" id="addUserBtn">
+                <i class="fas fa-user-plus"></i>
+                <span>افزودن کاربر</span>
+              </button>
+            </div>
+          </div>
+          
+          <div class="mb-6">
+            <div class="relative flex-1 min-w-[200px]">
+              <input type="text" id="userSearch" placeholder="جستجوی کاربر..." class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+            </div>
+          </div>
+          
+          <div class="overflow-x-auto">
+            <table class="w-full text-right">
+              <thead class="bg-gray-700">
+                <tr>
+                  <th class="py-3 px-4">نام کاربری</th>
+                  <th class="py-3 px-4">ایمیل</th>
+                  <th class="py-3 px-4">نقش</th>
+                  <th class="py-3 px-4">تاریخ عضویت</th>
+                  <th class="py-3 px-4">وضعیت</th>
+                  <th class="py-3 px-4">عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <!-- داده‌های کاربران اینجا بارگذاری می‌شوند -->
+                <tr>
+                  <td colspan="6" class="text-center py-8 text-gray-400">
+                    <div class="loading mx-auto mb-2"></div>
+                    <p>در حال بارگذاری...</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="mt-6 flex justify-between items-center">
+            <div class="text-gray-400 text-sm">
+              نمایش <span id="usersStart">۰</span> تا <span id="usersEnd">۰</span> از <span id="usersTotal">۰</span> کاربر
+            </div>
+            <div class="flex gap-2">
+              <button id="prevUserPage" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                قبلی
+              </button>
+              <button id="nextUserPage" class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                بعدی
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش دسته‌بندی‌ها -->
+      <section id="categories-section" class="section-content hidden">
+        <div class="bg-gray-800 rounded-xl p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold">مدیریت دسته‌بندی‌ها</h2>
+            <button class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors" id="addCategoryBtn">
+              <i class="fas fa-plus"></i>
+              <span>افزودن دسته‌بندی</span>
+            </button>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="categoriesList">
+            <!-- دسته‌بندی‌ها اینجا بارگذاری می‌شوند -->
+            <div class="text-center py-8 text-gray-400 col-span-3">
+              <div class="loading mx-auto mb-2"></div>
+              <p>در حال بارگذاری...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش تنظیمات -->
+      <section id="settings-section" class="section-content hidden">
+        <div class="bg-gray-800 rounded-xl p-6">
+          <h2 class="text-xl font-bold mb-6">تنظیمات سیستم</h2>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="space-y-6">
+              <div class="bg-gray-700/50 p-4 rounded-lg">
+                <h3 class="font-bold mb-3">تنظیمات عمومی</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-gray-300 mb-2">نام سایت</label>
+                    <input type="text" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" value="سینماپلاس">
+                  </div>
+                  <div>
+                    <label class="block text-gray-300 mb-2">توضیحات سایت</label>
+                    <textarea class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" rows="3">بهترین تجربه تماشای فیلم</textarea>
+                  </div>
+                  <div>
+                    <label class="block text-gray-300 mb-2">آدرس ایمیل پشتیبانی</label>
+                    <input type="email" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" value="support@cinemaplus.com">
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-gray-700/50 p-4 rounded-lg">
+                <h3 class="font-bold mb-3">تنظیمات اعلان‌ها</h3>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span>اعلان‌های ایمیلی</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" class="sr-only peer" checked>
+                      <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span>اعلان‌های سیستمی</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" class="sr-only peer" checked>
+                      <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="space-y-6">
+              <div class="bg-gray-700/50 p-4 rounded-lg">
+                <h3 class="font-bold mb-3">پروفایل مدیر</h3>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-gray-300 mb-2">نام کامل</label>
+                    <input type="text" id="adminFullName" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" value="مهدی اکبری">
+                  </div>
+                  <div>
+                    <label class="block text-gray-300 mb-2">ایمیل</label>
+                    <input type="email" id="adminEmail" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" value="mahdi083@gmail.com">
+                  </div>
+                  <div>
+                    <label class="block text-gray-300 mb-2">رمز عبور جدید</label>
+                    <input type="password" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="در صورت نیاز تغییر دهید">
+                  </div>
+                  <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg w-full transition-colors">
+                    ذخیره تغییرات پروفایل
+                  </button>
+                </div>
+              </div>
+              
+              <div class="bg-gray-700/50 p-4 rounded-lg">
+                <h3 class="font-bold mb-3">پشتیبان‌گیری</h3>
+                <div class="space-y-4">
+                  <p class="text-gray-300 text-sm">آخرین پشتیبان: ۲ روز پیش</p>
+                  <div class="flex gap-2">
+                    <button class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex-1 transition-colors">
+                      ایجاد پشتیبان
+                    </button>
+                    <button class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg flex-1 transition-colors">
+                      بازیابی
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- مودال افزودن فیلم -->
+  <div id="movieModal" class="modal">
+    <div class="modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold" id="movieModalTitle">افزودن فیلم جدید</h3>
+        <button id="closeMovieModal" class="text-gray-400 hover:text-white">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <form id="movieForm" class="space-y-4">
+        <div>
+          <label class="block text-gray-300 mb-2">عنوان فیلم</label>
+          <input type="text" id="movieTitle" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">دسته‌بندی</label>
+          <select id="movieCategory" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+            <option value="">انتخاب کنید</option>
+            <option value="اکشن">اکشن</option>
+            <option value="درام">درام</option>
+            <option value="کمدی">کمدی</option>
+            <option value="علمی-تخیلی">علمی-تخیلی</option>
+            <option value="هیجان‌انگیز">هیجان‌انگیز</option>
+          </select>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-gray-300 mb-2">سال انتشار</label>
+            <input type="number" id="movieYear" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" min="1900" max="2030" required>
+          </div>
+          
+          <div>
+            <label class="block text-gray-300 mb-2">امتیاز</label>
+            <input type="number" id="movieRating" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" min="0" max="10" step="0.1" required>
+          </div>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">توضیحات</label>
+          <textarea id="movieDescription" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" rows="3"></textarea>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">آدرس پوستر</label>
+          <input type="url" id="moviePoster" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="https://example.com/poster.jpg">
+        </div>
+        
+        <div class="flex gap-2 pt-4">
+          <button type="button" id="cancelMovie" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded-lg flex-1 transition-colors">
+            انصراف
+          </button>
+          <button type="submit" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg flex-1 transition-colors">
+            ذخیره فیلم
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال افزودن کاربر -->
+  <div id="userModal" class="modal">
+    <div class="modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold" id="userModalTitle">افزودن کاربر جدید</h3>
+        <button id="closeUserModal" class="text-gray-400 hover:text-white">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <form id="userForm" class="space-y-4">
+        <div>
+          <label class="block text-gray-300 mb-2">نام کاربری</label>
+          <input type="text" id="userName" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">ایمیل</label>
+          <input type="email" id="userEmail" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">نقش</label>
+          <select id="userRole" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <option value="user">کاربر عادی</option>
+            <option value="moderator">ناظر</option>
+            <option value="admin">مدیر</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">رمز عبور</label>
+          <input type="password" id="userPassword" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        </div>
+        
+        <div class="flex gap-2 pt-4">
+          <button type="button" id="cancelUser" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded-lg flex-1 transition-colors">
+            انصراف
+          </button>
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex-1 transition-colors">
+            ذخیره کاربر
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال افزودن دسته‌بندی -->
+  <div id="categoryModal" class="modal">
+    <div class="modal-content">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold" id="categoryModalTitle">افزودن دسته‌بندی جدید</h3>
+        <button id="closeCategoryModal" class="text-gray-400 hover:text-white">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      
+      <form id="categoryForm" class="space-y-4">
+        <div>
+          <label class="block text-gray-300 mb-2">نام دسته‌بندی</label>
+          <input type="text" id="categoryName" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" required>
+        </div>
+        
+        <div>
+          <label class="block text-gray-300 mb-2">توضیحات</label>
+          <textarea id="categoryDescription" class="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" rows="3"></textarea>
+        </div>
+        
+        <div class="flex gap-2 pt-4">
+          <button type="button" id="cancelCategory" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded-lg flex-1 transition-colors">
+            انصراف
+          </button>
+          <button type="submit" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg flex-1 transition-colors">
+            ذخیره دسته‌بندی
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // پیکربندی Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyC7fQb4fqXKxp0qfhmojvB4Wnp1Naj2O0g",
+      authDomain: "cinemaplus-76bbd.firebaseapp.com",
+      projectId: "cinemaplus-76bbd",
+      storageBucket: "cinemaplus-76bbd.firebasestorage.app",
+      messagingSenderId: "478320818005",
+      appId: "1:478320818005:web:76b0e1e283aae461e061dc",
+      measurementId: "G-NXZKYBY8SX"
+    };
+
+    // مقداردهی Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // وضعیت برنامه
+    let currentUser = null;
+    let currentEditingMovie = null;
+    let currentEditingUser = null;
+    let currentEditingCategory = null;
+    let moviesPage = 1;
+    let usersPage = 1;
+    const itemsPerPage = 5;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // بررسی امنیتی - فقط مدیر می‌تواند وارد شود
+      const username = localStorage.getItem('username');
+      const userEmail = localStorage.getItem('userEmail');
+
+      if (!username || !userEmail) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      if (userEmail !== 'mahdi083@gmail.com') {
+        alert('شما دسترسی مدیر ندارید');
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // مدیریت احراز هویت
+      auth.onAuthStateChanged(user => {
+        if (user) {
+          currentUser = user;
+          document.getElementById('adminName').textContent = username;
+          document.getElementById('adminInitial').textContent = username.charAt(0);
+          document.getElementById('adminFullName').value = username;
+          document.getElementById('adminEmail').value = userEmail;
+          loadDashboardData();
+        } else {
+          // اگر کاربر لاگین نباشد، به صفحه لاگین هدایت می‌شود
+          window.location.href = 'login.html';
+        }
+      });
+
+      // مدیریت خروج
+      document.getElementById('logoutBtn').addEventListener('click', function() {
+        if (confirm('آیا از حساب خود خارج می‌شوید؟')) {
+          localStorage.removeItem('username');
+          localStorage.removeItem('userEmail');
+          auth.signOut().then(() => {
+            window.location.href = 'login.html';
+          });
+        }
+      });
+
+      // مدیریت کلیک روی آیتم‌های منو
+      const navItems = document.querySelectorAll('nav a');
+      navItems.forEach(item => {
+        item.addEventListener('click', function(e) {
+          e.preventDefault();
+          
+          // حذف کلاس active از همه آیتم‌ها
+          navItems.forEach(navItem => {
+            navItem.classList.remove('bg-red-600', 'text-white');
+            navItem.classList.add('text-gray-300', 'hover:bg-gray-700');
+          });
+          
+          // افزودن کلاس active به آیتم کلیک شده
+          this.classList.remove('text-gray-300', 'hover:bg-gray-700');
+          this.classList.add('bg-red-600', 'text-white');
+          
+          // نمایش بخش مربوطه
+          const section = this.getAttribute('data-section');
+          showSection(section);
+        });
+      });
+
+      // مدیریت دکمه‌های اقدام سریع
+      document.getElementById('addMovieBtn').addEventListener('click', () => openMovieModal());
+      document.getElementById('manageUsersBtn').addEventListener('click', () => showSection('users'));
+      document.getElementById('reportsBtn').addEventListener('click', () => alert('گزارشات در حال توسعه است!'));
+      document.getElementById('settingsBtn').addEventListener('click', () => showSection('settings'));
+
+      // مدیریت دکمه‌های بخش فیلم‌ها
+      document.getElementById('addNewMovieBtn').addEventListener('click', () => openMovieModal());
+      document.getElementById('movieSearch').addEventListener('input', filterMovies);
+      document.getElementById('movieCategoryFilter').addEventListener('change', filterMovies);
+      document.getElementById('prevPage').addEventListener('click', () => changeMoviesPage(-1));
+      document.getElementById('nextPage').addEventListener('click', () => changeMoviesPage(1));
+
+      // مدیریت دکمه‌های بخش کاربران
+      document.getElementById('addUserBtn').addEventListener('click', () => openUserModal());
+      document.getElementById('refreshUsersBtn').addEventListener('click', () => {
+        usersPage = 1;
+        loadUsers();
+      });
+      document.getElementById('userSearch').addEventListener('input', filterUsers);
+      document.getElementById('prevUserPage').addEventListener('click', () => changeUsersPage(-1));
+      document.getElementById('nextUserPage').addEventListener('click', () => changeUsersPage(1));
+
+      // مدیریت دکمه‌های بخش دسته‌بندی‌ها
+      document.getElementById('addCategoryBtn').addEventListener('click', () => openCategoryModal());
+
+      // مدیریت مودال فیلم
+      document.getElementById('closeMovieModal').addEventListener('click', closeMovieModal);
+      document.getElementById('cancelMovie').addEventListener('click', closeMovieModal);
+      document.getElementById('movieForm').addEventListener('submit', saveMovie);
+
+      // مدیریت مودال کاربر
+      document.getElementById('closeUserModal').addEventListener('click', closeUserModal);
+      document.getElementById('cancelUser').addEventListener('click', closeUserModal);
+      document.getElementById('userForm').addEventListener('submit', saveUser);
+
+      // مدیریت مودال دسته‌بندی
+      document.getElementById('closeCategoryModal').addEventListener('click', closeCategoryModal);
+      document.getElementById('cancelCategory').addEventListener('click', closeCategoryModal);
+      document.getElementById('categoryForm').addEventListener('submit', saveCategory);
+
+      // بارگذاری اولیه داده‌ها
+      loadMovies();
+      loadUsers();
+      loadCategories();
+    });
+
+    // توابع بخش‌های مختلف
+    function showSection(sectionName) {
+      // مخفی کردن همه بخش‌ها
+      document.querySelectorAll('.section-content').forEach(section => {
+        section.classList.add('hidden');
+      });
+      
+      // نمایش بخش انتخاب شده
+      document.getElementById(`${sectionName}-section`).classList.remove('hidden');
+      
+      // بارگذاری داده‌های مربوطه
+      if (sectionName === 'movies') {
+        loadMovies();
+      } else if (sectionName === 'users') {
+        loadUsers();
+      } else if (sectionName === 'categories') {
+        loadCategories();
+      } else if (sectionName === 'dashboard') {
+        loadDashboardData();
+      }
+    }
+
+    // توابع مربوط به فیلم‌ها
+    function loadMovies() {
+      const moviesTableBody = document.getElementById('moviesTableBody');
+      moviesTableBody.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-center py-8 text-gray-400">
+            <div class="loading mx-auto mb-2"></div>
+            <p>در حال بارگذاری...</p>
+          </td>
+        </tr>
+      `;
+
+      let query = db.collection('movies').orderBy('createdAt', 'desc');
+      
+      // اعمال فیلترها
+      const searchTerm = document.getElementById('movieSearch').value;
+      const categoryFilter = document.getElementById('movieCategoryFilter').value;
+      
+      if (searchTerm) {
+        query = query.where('title', '>=', searchTerm).where('title', '<=', searchTerm + '\uf8ff');
+      }
+      
+      if (categoryFilter) {
+        query = query.where('category', '==', categoryFilter);
+      }
+      
+      query.get().then(snapshot => {
+        const movies = [];
+        snapshot.forEach(doc => {
+          movies.push({ id: doc.id, ...doc.data() });
+        });
+        
+        displayMovies(movies);
+      }).catch(error => {
+        console.error('خطا در بارگذاری فیلم‌ها:', error);
+        moviesTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-8 text-red-400">
+              <i class="fas fa-exclamation-triangle text-xl mb-2"></i>
+              <p>خطا در بارگذاری فیلم‌ها</p>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function displayMovies(movies) {
+      const moviesTableBody = document.getElementById('moviesTableBody');
+      
+      if (movies.length === 0) {
+        moviesTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-8 text-gray-400">
+              <i class="fas fa-film text-xl mb-2"></i>
+              <p>فیلمی یافت نشد</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      // محاسبه صفحات
+      const totalMovies = movies.length;
+      const startIndex = (moviesPage - 1) * itemsPerPage;
+      const endIndex = Math.min(startIndex + itemsPerPage, totalMovies);
+      const paginatedMovies = movies.slice(startIndex, endIndex);
+      
+      // به‌روزرسانی اطلاعات صفحه
+      document.getElementById('moviesStart').textContent = startIndex + 1;
+      document.getElementById('moviesEnd').textContent = endIndex;
+      document.getElementById('moviesTotal').textContent = totalMovies;
+      
+      // فعال/غیرفعال کردن دکمه‌های صفحه‌بندی
+      document.getElementById('prevPage').disabled = moviesPage <= 1;
+      document.getElementById('nextPage').disabled = endIndex >= totalMovies;
+      
+      // نمایش فیلم‌ها
+      moviesTableBody.innerHTML = '';
+      
+      paginatedMovies.forEach(movie => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-gray-700 hover:bg-gray-700/50';
+        row.innerHTML = `
+          <td class="py-3 px-4">
+            <img src="${movie.poster || 'https://images.unsplash.com/photo-1489599809505-7c8e1c75fd6f?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'}" 
+                 class="w-12 h-16 object-cover rounded" alt="${movie.title}">
+          </td>
+          <td class="py-3 px-4 font-medium">${movie.title}</td>
+          <td class="py-3 px-4">
+            <span class="bg-gray-600 px-2 py-1 rounded text-xs">${movie.category}</span>
+          </td>
+          <td class="py-3 px-4">${movie.year}</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-1">
+              <i class="fas fa-star text-yellow-400"></i>
+              <span>${movie.rating}/10</span>
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="flex gap-2">
+              <button class="bg-blue-600 hover:bg-blue-700 w-8 h-8 rounded flex items-center justify-center edit-movie" data-id="${movie.id}">
+                <i class="fas fa-edit text-xs"></i>
+              </button>
+              <button class="bg-red-600 hover:bg-red-700 w-8 h-8 rounded flex items-center justify-center delete-movie" data-id="${movie.id}">
+                <i class="fas fa-trash text-xs"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        moviesTableBody.appendChild(row);
+      });
+      
+      // اضافه کردن event listeners برای دکمه‌های ویرایش و حذف
+      document.querySelectorAll('.edit-movie').forEach(button => {
+        button.addEventListener('click', function() {
+          const movieId = this.getAttribute('data-id');
+          editMovie(movieId);
+        });
+      });
+      
+      document.querySelectorAll('.delete-movie').forEach(button => {
+        button.addEventListener('click', function() {
+          const movieId = this.getAttribute('data-id');
+          deleteMovie(movieId);
+        });
+      });
+    }
+
+    function filterMovies() {
+      moviesPage = 1;
+      loadMovies();
+    }
+
+    function changeMoviesPage(direction) {
+      moviesPage += direction;
+      loadMovies();
+    }
+
+    function openMovieModal(movie = null) {
+      currentEditingMovie = movie;
+      const modal = document.getElementById('movieModal');
+      const title = document.getElementById('movieModalTitle');
+      
+      if (movie) {
+        title.textContent = 'ویرایش فیلم';
+        document.getElementById('movieTitle').value = movie.title;
+        document.getElementById('movieCategory').value = movie.category;
+        document.getElementById('movieYear').value = movie.year;
+        document.getElementById('movieRating').value = movie.rating;
+        document.getElementById('movieDescription').value = movie.description || '';
+        document.getElementById('moviePoster').value = movie.poster || '';
+      } else {
+        title.textContent = 'افزودن فیلم جدید';
+        document.getElementById('movieForm').reset();
+      }
+      
+      modal.style.display = 'flex';
+    }
+
+    function closeMovieModal() {
+      document.getElementById('movieModal').style.display = 'none';
+      currentEditingMovie = null;
+    }
+
+    function saveMovie(e) {
+      e.preventDefault();
+      
+      const movieData = {
+        title: document.getElementById('movieTitle').value,
+        category: document.getElementById('movieCategory').value,
+        year: parseInt(document.getElementById('movieYear').value),
+        rating: parseFloat(document.getElementById('movieRating').value),
+        description: document.getElementById('movieDescription').value,
+        poster: document.getElementById('moviePoster').value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      
+      if (currentEditingMovie) {
+        // ویرایش فیلم موجود
+        db.collection('movies').doc(currentEditingMovie.id).update(movieData)
+          .then(() => {
+            alert('فیلم با موفقیت به‌روزرسانی شد');
+            closeMovieModal();
+            loadMovies();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در به‌روزرسانی فیلم:', error);
+            alert('خطا در به‌روزرسانی فیلم');
+          });
+      } else {
+        // افزودن فیلم جدید
+        movieData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        
+        db.collection('movies').add(movieData)
+          .then(() => {
+            alert('فیلم با موفقیت اضافه شد');
+            closeMovieModal();
+            loadMovies();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در افزودن فیلم:', error);
+            alert('خطا در افزودن فیلم');
+          });
+      }
+    }
+
+    function editMovie(movieId) {
+      db.collection('movies').doc(movieId).get()
+        .then(doc => {
+          if (doc.exists) {
+            openMovieModal({ id: doc.id, ...doc.data() });
+          } else {
+            alert('فیلم مورد نظر یافت نشد');
+          }
+        })
+        .catch(error => {
+          console.error('خطا در دریافت اطلاعات فیلم:', error);
+          alert('خطا در دریافت اطلاعات فیلم');
+        });
+    }
+
+    function deleteMovie(movieId) {
+      if (confirm('آیا از حذف این فیلم اطمینان دارید؟')) {
+        db.collection('movies').doc(movieId).delete()
+          .then(() => {
+            alert('فیلم با موفقیت حذف شد');
+            loadMovies();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در حذف فیلم:', error);
+            alert('خطا در حذف فیلم');
+          });
+      }
+    }
+
+    // توابع مربوط به کاربران - نسخه اصلاح شده
+    function loadUsers() {
+      const usersTableBody = document.getElementById('usersTableBody');
+      usersTableBody.innerHTML = `
+        <tr>
+          <td colspan="6" class="text-center py-8 text-gray-400">
+            <div class="loading mx-auto mb-2"></div>
+            <p>در حال بارگذاری کاربران...</p>
+          </td>
+        </tr>
+      `;
+
+      // استفاده از collection درست - همان collection که در login.html استفاده شده
+      let query = db.collection('users').orderBy('createdAt', 'desc');
+      
+      // اعمال فیلتر جستجو
+      const searchTerm = document.getElementById('userSearch').value;
+      
+      if (searchTerm) {
+        query = query.where('username', '>=', searchTerm).where('username', '<=', searchTerm + '\uf8ff');
+      }
+      
+      query.get().then(snapshot => {
+        const users = [];
+        snapshot.forEach(doc => {
+          users.push({ id: doc.id, ...doc.data() });
+        });
+        
+        console.log('کاربران بارگذاری شده:', users); // برای دیباگ
+        displayUsers(users);
+      }).catch(error => {
+        console.error('خطا در بارگذاری کاربران:', error);
+        usersTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-8 text-red-400">
+              <i class="fas fa-exclamation-triangle text-xl mb-2"></i>
+              <p>خطا در بارگذاری کاربران</p>
+              <p class="text-sm mt-2">${error.message}</p>
+              <button onclick="createSampleUsers()" class="mt-4 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm">
+                ایجاد کاربران نمونه
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function displayUsers(users) {
+      const usersTableBody = document.getElementById('usersTableBody');
+      
+      if (users.length === 0) {
+        usersTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center py-8 text-gray-400">
+              <i class="fas fa-users text-xl mb-2"></i>
+              <p>کاربری یافت نشد</p>
+              <button onclick="createSampleUsers()" class="mt-4 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm">
+                ایجاد کاربران نمونه
+              </button>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+      
+      // محاسبه صفحات
+      const totalUsers = users.length;
+      const startIndex = (usersPage - 1) * itemsPerPage;
+      const endIndex = Math.min(startIndex + itemsPerPage, totalUsers);
+      const paginatedUsers = users.slice(startIndex, endIndex);
+      
+      // به‌روزرسانی اطلاعات صفحه
+      document.getElementById('usersStart').textContent = startIndex + 1;
+      document.getElementById('usersEnd').textContent = endIndex;
+      document.getElementById('usersTotal').textContent = totalUsers;
+      
+      // فعال/غیرفعال کردن دکمه‌های صفحه‌بندی
+      document.getElementById('prevUserPage').disabled = usersPage <= 1;
+      document.getElementById('nextUserPage').disabled = endIndex >= totalUsers;
+      
+      // نمایش کاربران
+      usersTableBody.innerHTML = '';
+      
+      paginatedUsers.forEach(user => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-gray-700 hover:bg-gray-700/50';
+        row.innerHTML = `
+          <td class="py-3 px-4 font-medium">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                ${user.username ? user.username.charAt(0) : 'U'}
+              </div>
+              <span>${user.username || 'بدون نام'}</span>
+            </div>
+          </td>
+          <td class="py-3 px-4">${user.email || 'بدون ایمیل'}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-1 rounded text-xs ${getRoleBadgeClass(user.role)}">${getRoleText(user.role)}</span>
+          </td>
+          <td class="py-3 px-4">${formatDate(user.createdAt?.toDate())}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-1 rounded text-xs ${user.active !== false ? 'bg-green-600' : 'bg-red-600'}">
+              ${user.active !== false ? 'فعال' : 'غیرفعال'}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="flex gap-2">
+              <button class="bg-blue-600 hover:bg-blue-700 w-8 h-8 rounded flex items-center justify-center edit-user" data-id="${user.id}">
+                <i class="fas fa-edit text-xs"></i>
+              </button>
+              <button class="bg-red-600 hover:bg-red-700 w-8 h-8 rounded flex items-center justify-center delete-user" data-id="${user.id}">
+                <i class="fas fa-trash text-xs"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        usersTableBody.appendChild(row);
+      });
+      
+      // اضافه کردن event listeners برای دکمه‌های ویرایش و حذف
+      document.querySelectorAll('.edit-user').forEach(button => {
+        button.addEventListener('click', function() {
+          const userId = this.getAttribute('data-id');
+          editUser(userId);
+        });
+      });
+      
+      document.querySelectorAll('.delete-user').forEach(button => {
+        button.addEventListener('click', function() {
+          const userId = this.getAttribute('data-id');
+          deleteUser(userId);
+        });
+      });
+    }
+
+    function getRoleText(role) {
+      const roles = {
+        'user': 'کاربر عادی',
+        'moderator': 'ناظر',
+        'admin': 'مدیر'
+      };
+      return roles[role] || role;
+    }
+
+    function getRoleBadgeClass(role) {
+      const classes = {
+        'user': 'bg-gray-600',
+        'moderator': 'bg-blue-600',
+        'admin': 'bg-red-600'
+      };
+      return classes[role] || 'bg-gray-600';
+    }
+
+    function filterUsers() {
+      usersPage = 1;
+      loadUsers();
+    }
+
+    function changeUsersPage(direction) {
+      usersPage += direction;
+      loadUsers();
+    }
+
+    function openUserModal(user = null) {
+      currentEditingUser = user;
+      const modal = document.getElementById('userModal');
+      const title = document.getElementById('userModalTitle');
+      
+      if (user) {
+        title.textContent = 'ویرایش کاربر';
+        document.getElementById('userName').value = user.username;
+        document.getElementById('userEmail').value = user.email;
+        document.getElementById('userRole').value = user.role;
+        document.getElementById('userPassword').required = false;
+      } else {
+        title.textContent = 'افزودن کاربر جدید';
+        document.getElementById('userForm').reset();
+        document.getElementById('userPassword').required = true;
+      }
+      
+      modal.style.display = 'flex';
+    }
+
+    function closeUserModal() {
+      document.getElementById('userModal').style.display = 'none';
+      currentEditingUser = null;
+    }
+
+    function saveUser(e) {
+      e.preventDefault();
+      
+      const userData = {
+        username: document.getElementById('userName').value,
+        email: document.getElementById('userEmail').value,
+        role: document.getElementById('userRole').value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      
+      // اگر رمز عبور وارد شده، آن را نیز اضافه کنید
+      const password = document.getElementById('userPassword').value;
+      if (password) {
+        userData.password = password;
+      }
+      
+      if (currentEditingUser) {
+        // ویرایش کاربر موجود
+        db.collection('users').doc(currentEditingUser.id).update(userData)
+          .then(() => {
+            alert('کاربر با موفقیت به‌روزرسانی شد');
+            closeUserModal();
+            loadUsers();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در به‌روزرسانی کاربر:', error);
+            alert('خطا در به‌روزرسانی کاربر');
+          });
+      } else {
+        // افزودن کاربر جدید
+        userData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        userData.active = true;
+        
+        db.collection('users').add(userData)
+          .then(() => {
+            alert('کاربر با موفقیت اضافه شد');
+            closeUserModal();
+            loadUsers();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در افزودن کاربر:', error);
+            alert('خطا در افزودن کاربر');
+          });
+      }
+    }
+
+    function editUser(userId) {
+      db.collection('users').doc(userId).get()
+        .then(doc => {
+          if (doc.exists) {
+            openUserModal({ id: doc.id, ...doc.data() });
+          } else {
+            alert('کاربر مورد نظر یافت نشد');
+          }
+        })
+        .catch(error => {
+          console.error('خطا در دریافت اطلاعات کاربر:', error);
+          alert('خطا در دریافت اطلاعات کاربر');
+        });
+    }
+
+    function deleteUser(userId) {
+      if (confirm('آیا از حذف این کاربر اطمینان دارید؟')) {
+        db.collection('users').doc(userId).delete()
+          .then(() => {
+            alert('کاربر با موفقیت حذف شد');
+            loadUsers();
+            loadDashboardData();
+          })
+          .catch(error => {
+            console.error('خطا در حذف کاربر:', error);
+            alert('خطا در حذف کاربر');
+          });
+      }
+    }
+
+    // تابع ایجاد کاربران نمونه
+    async function createSampleUsers() {
+      try {
+        const sampleUsers = [
+          {
+            username: 'مهدی اکبری',
+            email: 'mahdi083@gmail.com',
+            role: 'admin',
+            active: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          },
+          {
+            username: 'کاربر تست',
+            email: 'test@example.com',
+            role: 'user',
+            active: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          },
+          {
+            username: 'ناظر سیستم',
+            email: 'moderator@example.com',
+            role: 'moderator',
+            active: true,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }
+        ];
+
+        for (const userData of sampleUsers) {
+          // بررسی وجود کاربر
+          const userQuery = await db.collection('users').where('email', '==', userData.email).get();
+          if (userQuery.empty) {
+            await db.collection('users').add(userData);
+            console.log(`کاربر ${userData.username} ایجاد شد`);
+          }
+        }
+        
+        alert('کاربران نمونه با موفقیت ایجاد شدند');
+        loadUsers(); // بارگذاری مجدد لیست کاربران
+      } catch (error) {
+        console.error('خطا در ایجاد کاربران نمونه:', error);
+        alert('خطا در ایجاد کاربران نمونه');
+      }
+    }
+
+    // توابع مربوط به دسته‌بندی‌ها
+    function loadCategories() {
+      const categoriesList = document.getElementById('categoriesList');
+      categoriesList.innerHTML = `
+        <div class="text-center py-8 text-gray-400 col-span-3">
+          <div class="loading mx-auto mb-2"></div>
+          <p>در حال بارگذاری...</p>
+        </div>
+      `;
+
+      db.collection('categories').orderBy('name').get()
+        .then(snapshot => {
+          const categories = [];
+          snapshot.forEach(doc => {
+            categories.push({ id: doc.id, ...doc.data() });
+          });
+          
+          displayCategories(categories);
+        })
+        .catch(error => {
+          console.error('خطا در بارگذاری دسته‌بندی‌ها:', error);
+          categoriesList.innerHTML = `
+            <div class="text-center py-8 text-red-400 col-span-3">
+              <i class="fas fa-exclamation-triangle text-xl mb-2"></i>
+              <p>خطا در بارگذاری دسته‌بندی‌ها</p>
+            </div>
+          `;
+        });
+    }
+
+    function displayCategories(categories) {
+      const categoriesList = document.getElementById('categoriesList');
+      
+      if (categories.length === 0) {
+        categoriesList.innerHTML = `
+          <div class="text-center py-8 text-gray-400 col-span-3">
+            <i class="fas fa-tags text-xl mb-2"></i>
+            <p>دسته‌بندی‌ای یافت نشد</p>
+          </div>
+        `;
+        return;
+      }
+      
+      categoriesList.innerHTML = '';
+      
+      categories.forEach(category => {
+        const categoryCard = document.createElement('div');
+        categoryCard.className = 'bg-gray-700/50 p-4 rounded-lg';
+        categoryCard.innerHTML = `
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-bold text-lg">${category.name}</h3>
+            <div class="flex gap-1">
+              <button class="bg-blue-600 hover:bg-blue-700 w-7 h-7 rounded flex items-center justify-center edit-category" data-id="${category.id}">
+                <i class="fas fa-edit text-xs"></i>
+              </button>
+              <button class="bg-red-600 hover:bg-red-700 w-7 h-7 rounded flex items-center justify-center delete-category" data-id="${category.id}">
+                <i class="fas fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+          <p class="text-gray-300 text-sm">${category.description || 'بدون توضیحات'}</p>
+          <div class="mt-3 flex justify-between items-center">
+            <span class="text-gray-400 text-xs">${category.movieCount || 0} فیلم</span>
+            <span class="text-gray-400 text-xs">${formatDate(category.createdAt?.toDate())}</span>
+          </div>
+        `;
+        categoriesList.appendChild(categoryCard);
+      });
+      
+      // اضافه کردن event listeners برای دکمه‌های ویرایش و حذف
+      document.querySelectorAll('.edit-category').forEach(button => {
+        button.addEventListener('click', function() {
+          const categoryId = this.getAttribute('data-id');
+          editCategory(categoryId);
+        });
+      });
+      
+      document.querySelectorAll('.delete-category').forEach(button => {
+        button.addEventListener('click', function() {
+          const categoryId = this.getAttribute('data-id');
+          deleteCategory(categoryId);
+        });
+      });
+    }
+
+    function openCategoryModal(category = null) {
+      currentEditingCategory = category;
+      const modal = document.getElementById('categoryModal');
+      const title = document.getElementById('categoryModalTitle');
+      
+      if (category) {
+        title.textContent = 'ویرایش دسته‌بندی';
+        document.getElementById('categoryName').value = category.name;
+        document.getElementById('categoryDescription').value = category.description || '';
+      } else {
+        title.textContent = 'افزودن دسته‌بندی جدید';
+        document.getElementById('categoryForm').reset();
+      }
+      
+      modal.style.display = 'flex';
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('categoryModal').style.display = 'none';
+      currentEditingCategory = null;
+    }
+
+    function saveCategory(e) {
+      e.preventDefault();
+      
+      const categoryData = {
+        name: document.getElementById('categoryName').value,
+        description: document.getElementById('categoryDescription').value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      
+      if (currentEditingCategory) {
+        // ویرایش دسته‌بندی موجود
+        db.collection('categories').doc(currentEditingCategory.id).update(categoryData)
+          .then(() => {
+            alert('دسته‌بندی با موفقیت به‌روزرسانی شد');
+            closeCategoryModal();
+            loadCategories();
+          })
+          .catch(error => {
+            console.error('خطا در به‌روزرسانی دسته‌بندی:', error);
+            alert('خطا در به‌روزرسانی دسته‌بندی');
+          });
+      } else {
+        // افزودن دسته‌بندی جدید
+        categoryData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        categoryData.movieCount = 0;
+        
+        db.collection('categories').add(categoryData)
+          .then(() => {
+            alert('دسته‌بندی با موفقیت اضافه شد');
+            closeCategoryModal();
+            loadCategories();
+          })
+          .catch(error => {
+            console.error('خطا در افزودن دسته‌بندی:', error);
+            alert('خطا در افزودن دسته‌بندی');
+          });
+      }
+    }
+
+    function editCategory(categoryId) {
+      db.collection('categories').doc(categoryId).get()
+        .then(doc => {
+          if (doc.exists) {
+            openCategoryModal({ id: doc.id, ...doc.data() });
+          } else {
+            alert('دسته‌بندی مورد نظر یافت نشد');
+          }
+        })
+        .catch(error => {
+          console.error('خطا در دریافت اطلاعات دسته‌بندی:', error);
+          alert('خطا در دریافت اطلاعات دسته‌بندی');
+        });
+    }
+
+    function deleteCategory(categoryId) {
+      if (confirm('آیا از حذف این دسته‌بندی اطمینان دارید؟')) {
+        db.collection('categories').doc(categoryId).delete()
+          .then(() => {
+            alert('دسته‌بندی با موفقیت حذف شد');
+            loadCategories();
+          })
+          .catch(error => {
+            console.error('خطا در حذف دسته‌بندی:', error);
+            alert('خطا در حذف دسته‌بندی');
+          });
+      }
+    }
+
+    // توابع مربوط به داشبورد
+    function loadDashboardData() {
+      // بارگذاری آمار کلی
+      Promise.all([
+        db.collection('movies').get(),
+        db.collection('users').get(),
+        db.collection('activities').orderBy('timestamp', 'desc').limit(10).get(),
+        db.collection('movies').orderBy('createdAt', 'desc').limit(5).get()
+      ]).then(([moviesSnapshot, usersSnapshot, activitiesSnapshot, latestMoviesSnapshot]) => {
+        // آمار فیلم‌ها
+        const moviesCount = moviesSnapshot.size;
+        document.getElementById('moviesCount').textContent = moviesCount;
+        document.getElementById('quickMoviesCount').textContent = moviesCount;
+        
+        // آمار کاربران
+        const usersCount = usersSnapshot.size;
+        document.getElementById('usersCount').textContent = usersCount;
+        document.getElementById('quickUsersCount').textContent = usersCount;
+        
+        // آمار بازدید (در این نمونه از داده‌های ثابت استفاده می‌شود)
+        const visitsCount = 1245;
+        document.getElementById('visitsCount').textContent = visitsCount;
+        document.getElementById('quickVisitsCount').textContent = visitsCount;
+        
+        // آمار درآمد (در این نمونه از داده‌های ثابت استفاده می‌شود)
+        const revenueCount = '125M';
+        document.getElementById('revenueCount').textContent = revenueCount;
+        
+        // نمایش آخرین فیلم‌ها
+        const latestMoviesList = document.getElementById('latestMoviesList');
+        latestMoviesList.innerHTML = '';
+        
+        if (latestMoviesSnapshot.empty) {
+          latestMoviesList.innerHTML = `
+            <div class="text-center py-8 text-gray-400">
+              <i class="fas fa-film text-xl mb-2"></i>
+              <p>فیلمی یافت نشد</p>
+            </div>
+          `;
+        } else {
+          latestMoviesSnapshot.forEach(doc => {
+            const movie = doc.data();
+            const movieElement = document.createElement('div');
+            movieElement.className = 'flex items-center gap-4 p-3 bg-gray-700/50 rounded-lg';
+            movieElement.innerHTML = `
+              <img src="${movie.poster || 'https://images.unsplash.com/photo-1489599809505-7c8e1c75fd6f?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'}" 
+                   class="w-16 h-16 object-cover rounded" alt="${movie.title}">
+              <div class="flex-1">
+                <h4 class="font-bold">${movie.title}</h4>
+                <p class="text-gray-400 text-sm">${movie.category} - ${movie.year}</p>
+              </div>
+              <div class="flex gap-2">
+                <button class="bg-green-600 hover:bg-green-700 w-8 h-8 rounded flex items-center justify-center edit-movie-dashboard" data-id="${doc.id}">
+                  <i class="fas fa-edit text-xs"></i>
+                </button>
+                <button class="bg-red-600 hover:bg-red-700 w-8 h-8 rounded flex items-center justify-center delete-movie-dashboard" data-id="${doc.id}">
+                  <i class="fas fa-trash text-xs"></i>
+                </button>
+              </div>
+            `;
+            latestMoviesList.appendChild(movieElement);
+          });
+          
+          // اضافه کردن event listeners برای دکمه‌های ویرایش و حذف
+          document.querySelectorAll('.edit-movie-dashboard').forEach(button => {
+            button.addEventListener('click', function() {
+              const movieId = this.getAttribute('data-id');
+              editMovie(movieId);
+            });
+          });
+          
+          document.querySelectorAll('.delete-movie-dashboard').forEach(button => {
+            button.addEventListener('click', function() {
+              const movieId = this.getAttribute('data-id');
+              deleteMovie(movieId);
+            });
+          });
+        }
+        
+        // نمایش فعالیت‌های اخیر
+        const recentActivities = document.getElementById('recentActivities');
+        recentActivities.innerHTML = '';
+        
+        if (activitiesSnapshot.empty) {
+          recentActivities.innerHTML = `
+            <div class="text-center py-8 text-gray-400">
+              <i class="fas fa-history text-xl mb-2"></i>
+              <p>فعالیتی یافت نشد</p>
+            </div>
+          `;
+        } else {
+          activitiesSnapshot.forEach(doc => {
+            const activity = doc.data();
+            const activityElement = document.createElement('div');
+            activityElement.className = 'flex items-start gap-4 p-3 bg-gray-700/50 rounded-lg';
+            
+            let iconClass = '';
+            let iconBgClass = '';
+            
+            switch (activity.type) {
+              case 'user_registered':
+                iconClass = 'fas fa-user-plus text-blue-400';
+                iconBgClass = 'bg-blue-500/20';
+                break;
+              case 'movie_added':
+                iconClass = 'fas fa-film text-green-400';
+                iconBgClass = 'bg-green-500/20';
+                break;
+              case 'movie_updated':
+                iconClass = 'fas fa-edit text-yellow-400';
+                iconBgClass = 'bg-yellow-500/20';
+                break;
+              case 'movie_deleted':
+                iconClass = 'fas fa-trash text-red-400';
+                iconBgClass = 'bg-red-500/20';
+                break;
+              default:
+                iconClass = 'fas fa-info-circle text-gray-400';
+                iconBgClass = 'bg-gray-500/20';
+            }
+            
+            activityElement.innerHTML = `
+              <div class="${iconBgClass} p-2 rounded-lg">
+                <i class="${iconClass}"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-medium">${activity.message}</p>
+                <p class="text-gray-400 text-sm">${formatDate(activity.timestamp?.toDate())}</p>
+              </div>
+            `;
+            recentActivities.appendChild(activityElement);
+          });
+        }
+      }).catch(error => {
+        console.error('خطا در بارگذاری داده‌های داشبورد:', error);
+      });
+    }
+
+    // توابع کمکی
+    function formatDate(date) {
+      if (!date) return 'نامشخص';
+      
+      const options = {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      };
+      
+      return new Intl.DateTimeFormat('fa-IR', options).format(date);
+    }
+  </script>
+</body>
+</html>
